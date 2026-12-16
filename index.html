@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Peta Kawal Studi XII</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="Peta Kawal Studi Kelas XII - SMA Al-Maahira IIBS Malang">
+  <link rel="icon" href="https://lh3.googleusercontent.com/d/1z4VE2iVGlBDS_ULkytcnyReeHKXxl2Jf">
+  <!-- ===== JEMBATAN KE GOOGLE APPS SCRIPT (satu-satunya yang perlu diisi) ===== -->
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwAOzTgNORUKVlPBVJt1U1-x-lTbpdI53GUAm7rQE4yFdRq7_jIZGvuqxuv1lCtbzA36Q/exec'; // berakhiran /exec
+    (function () {
+      function runner(ok, fail) {
+        return new Proxy({}, { get: function (_, name) {
+          if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+          if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+          if (name === 'withUserObject') return function () { return runner(ok, fail); };
+          return function () {
+            const args = Array.prototype.slice.call(arguments);
+            fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: args }) })
+              .then(function (r) { return r.json(); })
+              .then(function (j) { if (j.ok) { if (ok) ok(j.result); } else if (fail) fail(new Error(j.error)); })
+              .catch(function () { if (fail) fail(new Error('Koneksi bermasalah. Periksa internet lalu coba lagi.')); });
+          };
+        } });
+      }
+      window.google = { script: { run: runner(null, null) } };
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Efek 2.5D Isometric Platform ala Tracking Shopee */
+    .iso-platform {
+      transform: perspective(700px) rotateX(18deg);
+      transform-style: preserve-3d;
+      box-shadow: 0 10px 0 #e2e8f0, 0 16px 24px -6px rgba(15, 23, 42, 0.12);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .iso-platform:hover {
+      transform: perspective(700px) rotateX(10deg) translateY(-3px);
+    }
+    .iso-platform-active {
+      transform: perspective(700px) rotateX(14deg) translateY(-2px);
+      box-shadow: 0 10px 0 #c7d2fe, 0 20px 28px -6px rgba(79, 70, 229, 0.25);
+    }
+    .iso-platform-done {
+      box-shadow: 0 10px 0 #a7f3d0, 0 16px 24px -6px rgba(16, 185, 129, 0.16);
+    }
+    .iso-platform-alert {
+      box-shadow: 0 10px 0 #fecdd3, 0 16px 24px -6px rgba(244, 63, 94, 0.18);
+    }
+
+    @keyframes floatAvatar {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .avatar-walking {
+      animation: floatAvatar 2.4s ease-in-out infinite;
+    }
+
+    /* ===== Roadmap berkelok horizontal ===== */
+    .road-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; cursor: grab; overscroll-behavior-x: contain; touch-action: pan-x pan-y pinch-zoom; user-select: none; }
+    .road-scroll::-webkit-scrollbar { display: none; }
+    .road-scroll.dragging { cursor: grabbing; scroll-snap-type: none; }
+    .road-node, .road-label { scroll-snap-align: center; }
+    .no-sb { scrollbar-width: none; } .no-sb::-webkit-scrollbar { display: none; }
+    @keyframes roadPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,.55); } 50% { box-shadow: 0 0 0 10px rgba(251,191,36,0); } }
+    .road-pulse { animation: roadPulse 1.8s ease-out infinite; }
+    @keyframes sheetUp { from { transform: translateY(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .sheet-in { animation: sheetUp .22s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .road-pulse, .sheet-in { animation: none; } }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: PORTAL LOGIN (SISWA / ORANG TUA & KONSELOR)       -->
+  <!-- ========================================================= -->
+  <section id="loginView" class="min-h-screen flex flex-col justify-between px-4 py-8 bg-gradient-to-b from-indigo-50/70 via-white to-slate-50">
+    
+    <!-- Top Bar Minimalis -->
+    <div class="max-w-md w-full mx-auto flex items-center justify-between">
+      <div class="flex items-center">
+        <img alt="Logo sekolah" referrerpolicy="no-referrer" class="js-school-logo h-10 w-auto object-contain" onerror="schoolLogoFail(this)">
+      </div>
+      <button onclick="toggleCounselorLoginModal(true)" class="text-xs font-medium text-slate-500 hover:text-indigo-600 px-2.5 py-1.5 rounded-lg hover:bg-indigo-50/70 transition">
+        🔒 Mode Konselor
+      </button>
+    </div>
+
+    <!-- Kartu Utama Cek Tracking Siswa/Ortu -->
+    <div class="max-w-md w-full mx-auto my-auto py-8">
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xl shadow-slate-200/40 p-6 sm:p-8 space-y-6">
+        
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center justify-center w-14 h-14 mb-1">
+            <img alt="Logo iTernix angkatan XII" referrerpolicy="no-referrer" class="js-batch-logo w-full h-full object-contain" onerror="batchLogoFail(this)">
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Peta Perjalanan Studi</h1>
+          <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            Pantau progres pendaftaran kampus impian secara personal hingga <strong class="text-slate-700">31 Juli 2027</strong>.
+          </p>
+        </div>
+
+        <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nomor Induk Siswa (NIS)</label>
+            <input type="text" id="inputNis" inputmode="numeric" required placeholder="Contoh: 0749"
+              class="w-full text-sm bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">PIN Akses (4 Digit)</label>
+            <input type="password" id="inputPin" inputmode="numeric" maxlength="6" required placeholder="••••"
+              class="w-full text-sm tracking-widest bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
+          </div>
+
+          <div id="studentLoginError" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3 text-center"></div>
+
+          <button type="submit" id="btnStudentLogin"
+            class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-bold shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+            <span>Lacak Progres Studi</span>
+            <span>&rarr;</span>
+          </button>
+        </form>
+
+        <p class="text-[11px] text-center text-slate-400">
+          Lupa PIN akses? Silakan tanyakan langsung kepada Ustaz Hamzah.
+        </p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-[11px] text-slate-400">
+      Sistem Kawal Studi Kelas XII
+    </div>
+  </section>
+
+  <!-- MODAL LOGIN KONSELOR -->
+  <div id="counselorModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Akses Dashboard Konselor</h2>
+        <button onclick="toggleCounselorLoginModal(false)" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Masukkan PIN Admin untuk membuka peta horizontal seluruh siswa dan fitur dikte AI.</p>
+      <form onsubmit="handleCounselorLogin(event)" class="space-y-3">
+        <input type="password" id="inputCounselorPin" inputmode="numeric" required placeholder="Masukkan PIN Konselor"
+          class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:bg-white focus:outline-none focus:border-indigo-500">
+        <div id="counselorLoginError" class="hidden text-xs text-rose-600 bg-rose-50 p-2.5 rounded-xl"></div>
+        <button type="submit" id="btnCounselorLogin"
+          class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          Masuk ke Ruang Konselor
+        </button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: PETA TRACKING PERSONAL ALA SHOPEE (SISWA & ORTU)  -->
+  <!-- ========================================================= -->
+  <section id="studentTrackingView" class="hidden min-h-screen bg-slate-50 pb-10">
+    <!-- Logo sekolah: menempel di paling atas saat halaman digulir -->
+    <header id="schoolBar" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/70">
+      <div class="max-w-2xl mx-auto px-4 py-2 flex items-center justify-center">
+        <img id="schoolLogo" alt="Logo sekolah" referrerpolicy="no-referrer" class="h-10 w-auto object-contain" onerror="schoolLogoFail(this)">
+      </div>
+    </header>
+    <main class="max-w-2xl mx-auto px-4 sm:px-6 pt-4 space-y-3">
+
+      <!-- Kartu ringkas: ketuk untuk detail -->
+      <div id="stHeroCard" role="button" tabindex="0" onclick="openStudentDetail()" onkeydown="if(event.key==='Enter')openStudentDetail()"
+        class="cursor-pointer bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-3xl p-5 text-white shadow-lg shadow-indigo-600/20 active:scale-[0.99] transition">
+        <div class="flex items-start gap-4">
+          <div id="stHeaderAvatar" class="shrink-0"></div>
+          <div class="min-w-0 flex-1 pt-1">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-200">Peta Kawal Studi</p>
+            <h1 id="stHeaderName" class="text-lg sm:text-2xl font-extrabold leading-tight">-</h1>
+            <p id="stHeaderMeta" class="text-xs sm:text-sm text-indigo-100 mt-0.5">-</p>
+          </div>
+          <button onclick="event.stopPropagation();logoutPortal()" class="shrink-0 text-[11px] font-semibold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-xl transition">Keluar</button>
+        </div>
+        <div class="mt-4 bg-white/10 rounded-2xl p-4">
+          <div id="stTargetUtama" class="text-sm font-semibold">-</div>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] text-indigo-100">
+          <span id="stProgressMini">-</span>
+          <span class="font-semibold">Ketuk untuk detail ›</span>
+        </div>
+      </div>
+
+      <!-- Tab: Peta Studi | Hasil Tryout -->
+      <div id="stTabs" class="relative grid grid-cols-2 bg-slate-200/80 rounded-full p-1.5">
+        <span id="tabPill" aria-hidden="true" class="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-6px)] rounded-full bg-white shadow-md transition-transform duration-300 ease-out"></span>
+        <button type="button" id="tabBtnPeta" onclick="switchStudentTab('peta')" class="relative py-2.5 rounded-full text-sm font-bold text-slate-900">Peta Studi</button>
+        <button type="button" id="tabBtnTryout" onclick="switchStudentTab('tryout')" class="relative py-2.5 rounded-full text-sm font-semibold text-slate-500">Hasil Tryout</button>
+      </div>
+
+      <div id="tabPeta" class="space-y-3">
+      <!-- Bilah bulan (menempel di atas saat scroll) -->
+      <div id="monthBar" class="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-slate-50/90 backdrop-blur">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="stepRoad(-1)" aria-label="Pos sebelumnya" class="shrink-0 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm text-slate-600 text-lg leading-none active:scale-95">‹</button>
+          <div id="monthChips" class="flex-1 flex gap-1.5 overflow-x-auto no-sb"></div>
+          <button type="button" onclick="stepRoad(1)" aria-label="Pos berikutnya" class="shrink-0 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm text-slate-600 text-lg leading-none active:scale-95">›</button>
+        </div>
+      </div>
+
+      <!-- Roadmap -->
+      <div class="rounded-3xl border border-indigo-100 bg-gradient-to-b from-indigo-50 via-white to-fuchsia-50/50 shadow-sm overflow-hidden">
+        <div class="flex items-center justify-between px-5 pt-4">
+          <h2 class="text-sm font-extrabold text-slate-900">🗺️ Peta Perjalanan</h2>
+          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">Finis: 31 Jul 2027</span>
+        </div>
+        <div id="roadScroller" class="road-scroll mt-1" aria-label="Peta perjalanan studi. Geser ke samping untuk melihat setiap pos.">
+          <div id="roadCanvas" class="relative"></div>
+        </div>
+        <p class="text-center text-[11px] text-slate-400 pb-3">↔ Geser ke samping • Ketuk pos untuk detail</p>
+      </div>
+
+      <div id="stOptionalInfo"></div>
+      </div>
+      <div id="tabTryout" class="hidden space-y-3"></div>
+    </main>
+  </section>
+
+
+  <!-- ========================================================= -->
+  <!-- VIEW 3: DASHBOARD KONSELOR (HORIZONTAL TRACKER + DIKTE)   -->
+  <!-- ========================================================= -->
+  <section id="counselorView" class="hidden min-h-screen">
+    
+    <!-- TOP NAVBAR KONSELOR -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-4">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
+              <h1 class="text-lg font-bold tracking-tight text-slate-900">Peta Kawal Studi XII</h1>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Dashboard Konselor • Target Final 31 Juli 2027</p>
+          </div>
+          <button onclick="logoutPortal()" class="sm:hidden text-xs font-medium text-rose-600 bg-rose-50 px-3 py-1.5 rounded-xl">
+            Keluar
+          </button>
+        </div>
+
+        <!-- KONTROL FILTER, PENCARIAN & KELUAR -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex bg-indigo-50 p-1 rounded-xl text-xs font-bold">
+            <button type="button" id="cTabPos" onclick="switchCounselorTab('pos')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition">📍 Peta Pos</button>
+            <button type="button" id="cTabSnbt" onclick="switchCounselorTab('snbt')" class="px-3 py-1.5 rounded-lg text-indigo-700 transition">📊 Tryout SNBT</button>
+          </div>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-medium overflow-x-auto max-w-full">
+            <button onclick="setFilterKelas('ALL')" id="btn-ALL" class="filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition">Semua</button>
+            <button onclick="setFilterKelas('XII STEAM')" id="btn-STEAM" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span> STEAM
+            </button>
+            <button onclick="setFilterKelas('XII IGPA')" id="btn-IGPA" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> IGPA
+            </button>
+            <button onclick="setFilterKelas('XII BUSSLAW')" id="btn-BUSSLAW" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> BUSSLAW
+            </button>
+          </div>
+
+          <input type="text" id="searchInput" oninput="refreshActiveCounselorTab()" placeholder="Cari nama / NIS..." 
+            class="text-xs bg-white border border-slate-200 rounded-xl px-3.5 py-2 w-32 sm:w-48 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
+
+          <div id="posLegend" class="grid grid-cols-2 gap-x-2.5 gap-y-0.5 sm:flex sm:gap-3 text-[10px] sm:text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Selesai</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Proses</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Perhatian</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Belum</span>
+          </div>
+
+          <button onclick="logoutPortal()" class="hidden sm:inline-flex text-xs font-medium text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-2 rounded-xl transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT KONSELOR -->
+    <main id="posMain" class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-2 text-xs text-slate-500">
+        <div id="studentCount" class="font-medium text-slate-700">Memuat data siswa...</div>
+
+      </div>
+
+      <div id="trackerContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div id="trackerScroll" class="overflow-auto overscroll-contain">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr id="timelineHeader" class="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-500">
+                <th class="sticky left-0 top-0 z-30 bg-slate-50 px-4 py-2 font-semibold text-slate-700 min-w-[190px] sm:min-w-[360px] border-r border-slate-200 shadow-[0_1px_0_#e2e8f0]">
+                  <div class="text-sm">Siswa<span class="hidden sm:inline text-xs font-normal text-slate-400"> (klik untuk catat & update pos)</span></div>
+                  <div class="flex items-center gap-1 text-[10px] font-normal text-slate-500 mt-0.5"><i class="w-2.5 h-2.5 rounded-sm bg-indigo-200"></i>Umum<i class="w-2.5 h-2.5 rounded-sm bg-amber-300 ml-1.5"></i>Opsional</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="trackerBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- REKAP TRYOUT SNBT (KONSELOR) -->
+    <main id="snbtMain" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-4"></main>
+
+    <!-- SLIDE-OVER DRAWER KONSELOR -->
+    <div id="drawerOverlay" onclick="closeDrawer()" class="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+    
+    <aside id="studentDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-lg bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 flex flex-col">
+      <!-- Drawer Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
+        <div class="flex items-center gap-3.5">
+          <div id="drawerAvatarContainer"></div>
+          <div>
+            <h2 id="drawerName" class="font-bold text-slate-900 text-base leading-tight">-</h2>
+            <p id="drawerMeta" class="text-xs text-slate-500 mt-0.5">-</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <a id="drawerFolderLink" href="#" target="_blank" rel="noopener" title="Buka folder berkas siswa (Drive)" class="hidden p-2 rounded-xl text-base hover:bg-slate-100 transition">📁</a>
+          <button onclick="closeDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">✕</button>
+        </div>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="p-6 overflow-y-auto flex-1 space-y-6">
+        
+        <!-- Target Utama & Plan B/C -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-500 uppercase tracking-wider">Peta Pilihan Studi</span>
+            <span id="drawerStatusTag" class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-medium">-</span>
+          </div>
+          <div>
+            <p class="text-xs text-slate-400">Target Utama (SNBP / SNBT)</p>
+            <div id="drawerTarget" class="mt-1.5">-</div>
+          </div>
+          <div class="pt-2 border-t border-slate-200/60">
+            <p class="text-xs text-slate-400">Rencana Cadangan (Plan B & C)</p>
+            <div id="drawerPlanBc" class="mt-1.5">-</div>
+          </div>
+          </div>
+
+        <!-- WIDGET UPDATE STATUS POS TRACKING (UNTUK PETA SHOPEE SISWA) -->
+        <div class="border border-emerald-200 bg-emerald-50/30 rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-bold text-emerald-950 uppercase tracking-wider">📍 Update Pos Tracking Siswa</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="selectPosUpdate" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500"></select>
+            <select id="selectStatusUpdate" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="Selesai">🟢 Selesai</option>
+              <option value="Proses">🟡 Proses</option>
+              <option value="Perhatian">🔴 Perhatian</option>
+              <option value="Belum">⚪ Belum</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="inputPosCatatan" placeholder="Catatan singkat pos (opsional)..."
+              class="flex-1 text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500">
+            <button type="button" id="btnSavePos" onclick="savePosStatus()"
+              class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shrink-0">
+              Simpan Pos
+            </button>
+          </div>
+        </div>
+
+        <!-- WIDGET DIKTE INSTAN + AI AUTO-SUMMARY -->
+        <div class="border border-indigo-200 bg-indigo-50/30 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-bold text-indigo-950 uppercase tracking-wider">🎙️ Catat Audiensi (AI)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Ketik poin hasil wawancara, AI merapikannya jadi 3 kolom.</p>
+            </div>
+            
+            <div class="inline-flex bg-white p-0.5 rounded-lg border border-slate-200 text-xs">
+              <button type="button" onclick="setSubjek('Siswa')" id="subjek-Siswa" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium transition">Siswa</button>
+              <button type="button" onclick="setSubjek('Orang Tua')" id="subjek-Ortu" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Ortu</button>
+            </div>
+          </div>
+
+          <textarea id="rawDictationBox" rows="4" placeholder="Ketik ringkasan hasil wawancara di sini..."
+            class="w-full text-xs bg-white border border-slate-200 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"></textarea>
+          <button type="button" id="btnProcessAI" onclick="runAISummary()"
+            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span>✨</span>
+            <span id="aiBtnLabel">Rapikan dengan AI</span>
+          </button>
+
+          <div id="aiErrorAlert" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-[11px] rounded-xl p-2.5"></div>
+
+          <!-- PRATINJAU HASIL AI -->
+          <div id="aiPreviewCard" class="hidden bg-white border border-indigo-200 rounded-xl p-3.5 space-y-3 shadow-xs">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <span class="text-[11px] font-bold text-indigo-700">Pratinjau Hasil AI (Bisa Diedit)</span>
+              <button type="button" onclick="resetAIForm()" class="text-[11px] text-slate-400 hover:text-rose-600">Batal</button>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Ringkasan Wawancara</label>
+              <textarea id="prevRingkasan" rows="3" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Tugas Rumah / Libur Semester</label>
+              <input type="text" id="prevActionItem" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Status Persetujuan Ortu & Berkas Ekonomi</label>
+              <input type="text" id="prevStatusOrtu" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <button type="button" id="btnSaveLog" onclick="saveStructuredLog()" 
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs">
+              <span>💾</span>
+              <span id="saveBtnLabel">Simpan ke Spreadsheet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Riwayat Log Audiensi -->
+        <div>
+          <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Riwayat Audiensi & Bridging</h3>
+          <div id="drawerLogs" class="space-y-3"></div>
+        </div>
+
+      </div>
+    </aside>
+  </section>
+
+  <script>
+    let appData = { siswa: [], timeline: [], progress: [], logs: [] };
+    let currentFilterKelas = 'ALL';
+    let activeSiswa = null;
+    let selectedSubjek = 'Siswa';
+
+    // ==========================================
+    // NAVIGASI & AUTENTIKASI DUAL-MODE
+    // ==========================================
+    function switchView(viewId) {
+      ['loginView', 'studentTrackingView', 'counselorView'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function logoutPortal() {
+      document.getElementById('inputPin').value = '';
+      document.getElementById('inputCounselorPin').value = '';
+      window._cred = null; window._cpin = '';
+      SC = { data: null, loading: false, sel: null, mode: 'tryout' };
+      ST = { data: null, loading: false, sel: null };
+      switchCounselorTab('pos');
+      switchView('loginView');
+    }
+
+    function toggleCounselorLoginModal(show) {
+      const modal = document.getElementById('counselorModal');
+      document.getElementById('counselorLoginError').classList.add('hidden');
+      if (show) {
+        modal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('inputCounselorPin').focus(), 100);
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // Login Siswa & Orang Tua
+    function handleStudentLogin(e) {
+      e.preventDefault();
+      const nis = document.getElementById('inputNis').value.trim();
+      const pin = document.getElementById('inputPin').value.trim();
+      const btn = document.getElementById('btnStudentLogin');
+      const errBox = document.getElementById('studentLoginError');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Membuka Peta...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Lacak Progres Studi</span><span>&rarr;</span>';
+
+          if (!res.success) {
+            errBox.textContent = res.error;
+            errBox.classList.remove('hidden');
+            return;
+          }
+
+          window._cred = { nis: nis, pin: pin };
+          switchView('studentTrackingView');
+          resetStudentTabs();
+          renderStudentPersonalMap(res);
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Lacak Progres Studi</span><span>&rarr;</span>';
+          errBox.textContent = 'Gangguan koneksi: ' + err.message;
+          errBox.classList.remove('hidden');
+        })
+        .getStudentTrackingData(nis, pin);
+    }
+
+    // Login Konselor
+    function handleCounselorLogin(e) {
+      e.preventDefault();
+      const pin = document.getElementById('inputCounselorPin').value.trim();
+      const btn = document.getElementById('btnCounselorLogin');
+      const errBox = document.getElementById('counselorLoginError');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memuat Dashboard...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk ke Ruang Konselor';
+
+          if (!res.success) {
+            errBox.textContent = res.error;
+            errBox.classList.remove('hidden');
+            return;
+          }
+
+          appData = res;
+          window._cpin = pin;
+          SC = { data: null, loading: false, sel: null, mode: 'tryout' };
+          switchCounselorTab('pos');
+          toggleCounselorLoginModal(false);
+          renderTimelineHeader();
+          renderTracker();
+          switchView('counselorView');
+          requestAnimationFrame(fitTracker);
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk ke Ruang Konselor';
+          errBox.textContent = 'Error: ' + err.message;
+          errBox.classList.remove('hidden');                                 
+        })
+        .loginCounselorAndGetData(pin);
+    }
+
+    // ==========================================
+    // RENDER PETA ISOMETRIK 2.5D (MODE SISWA & ORTU)
+    // ==========================================
+    const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    /* Logo sekolah: logo pertama dicoba dulu; bila gagal dimuat, otomatis pakai logo kedua.
+       Untuk menukar, cukup tukar urutan dua ID Google Drive di bawah ini. */
+    const SCHOOL_LOGOS = [
+      'https://lh3.googleusercontent.com/d/1U0Q5wLX5FVN6HWkq6vaRN3Etxzd6LJOX',
+      'https://lh3.googleusercontent.com/d/196oVBBAZNltF76JbqHsKMvhbOq_EPEui'
+    ];
+    function schoolLogoFail(img) {
+      const n = (+img.dataset.n || 0) + 1;
+      if (n < SCHOOL_LOGOS.length) { img.dataset.n = n; img.src = SCHOOL_LOGOS[n]; }
+      else { img.style.display = 'none'; if (img.id === 'schoolLogo') document.getElementById('schoolBar').style.display = 'none'; }
+    }
+    document.querySelectorAll('#schoolLogo, .js-school-logo').forEach(img => { img.src = SCHOOL_LOGOS[0]; });
+
+    /* Logo angkatan iTernix (halaman login). Logo pertama dicoba dulu; bila gagal, pakai logo kedua.
+       Untuk menukar, cukup tukar urutan dua ID Google Drive di bawah ini. */
+    const BATCH_LOGOS = [
+      'https://lh3.googleusercontent.com/d/1z4VE2iVGlBDS_ULkytcnyReeHKXxl2Jf',
+      'https://lh3.googleusercontent.com/d/1cqxq-DIaSQxKCveL_Lf4HvrNxGreWQRo'
+    ];
+    function batchLogoFail(img) {
+      const n = (+img.dataset.n || 0) + 1;
+      if (n < BATCH_LOGOS.length) { img.dataset.n = n; img.src = BATCH_LOGOS[n]; }
+      else img.style.display = 'none';
+    }
+    document.querySelectorAll('.js-batch-logo').forEach(img => { img.src = BATCH_LOGOS[0]; });
+
+    const monthOf = d => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? m[1] + '-' + m[2] : ''; };
+    const monthLabel = k => BLN[+k.slice(5) - 1] + ' ' + k.slice(2, 4);
+    const shortDateY = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[3]) + ' ' + BLN[+m[2] - 1] + ' ' + m[1].slice(2) : (d || ''); };
+    const shortDate = d => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[2]) + ' ' + BLN[+m[1] - 1] : (d || ''); };
+
+    let R = { nodes: [], cur: -1, active: 0, bound: false, raf: 0, args: null, w: 0 };
+
+    function renderStudentPersonalMap(data) {
+      const { siswa, timeline: allTimeline, progress, logs } = data;
+      const enrolled = new Set(progress.map(p => p.idPos));
+      let timeline = allTimeline.filter(t => !isOpt(t) || enrolled.has(t.idPos));
+      const optionalInfo = allTimeline.filter(t => isOpt(t) && !enrolled.has(t.idPos));
+      // Urutkan menurut tanggal mulai (stabil). Jika ada tanggal yang tidak valid, urutan sheet dipertahankan.
+      timeline = timeline.map((t, i) => ({ t, i })).sort((x, y) => {
+        const a = !!monthOf(x.t.mulai), b = !!monthOf(y.t.mulai);
+        if (a && b) return x.t.mulai.localeCompare(y.t.mulai) || x.i - y.i;
+        return a === b ? x.i - y.i : (a ? -1 : 1);
+      }).map(x => x.t);
+
+      document.getElementById('stHeaderAvatar').innerHTML = buildAvatarHTML(siswa, 'w-16 h-16 sm:w-20 sm:h-20 text-lg', true);
+      document.getElementById('stHeaderName').textContent = siswa.nama;
+      document.getElementById('stHeaderMeta').textContent = `${siswa.kelas} • NIS ${siswa.nis}`;
+      document.getElementById('stTargetUtama').innerHTML = renderPilihan(siswa.targetUtama, true);
+
+      const statusOf = pos => { const p = progress.find(x => x.idPos === pos.idPos); return p ? p.status.toLowerCase() : 'belum'; };
+      let doneCount = 0, frontier = -1;
+      timeline.forEach((pos, i) => {
+        const st = statusOf(pos);
+        if (st === 'selesai') doneCount++;
+        if (st === 'selesai' || st === 'proses' || st === 'perhatian') frontier = i;
+      });
+      // Avatar berdiri di pos terdepan: jika pos terdepan sudah selesai, maju ke pos berikutnya.
+      let activeIdx = 0;
+      if (frontier > -1) activeIdx = statusOf(timeline[frontier]) === 'selesai' ? Math.min(frontier + 1, timeline.length - 1) : frontier;
+
+      window._mapData = { timeline, progress };
+      window._student = { siswa, logs, doneCount, total: timeline.length };
+      document.getElementById('stProgressMini').textContent = `${doneCount} dari ${timeline.length} pos selesai`;
+
+      // Info pendaftaran lain: dikelompokkan per Kategori_Jalur -> 1 tag berisi beberapa tahap
+      const infoBox = document.getElementById('stOptionalInfo');
+      const now = Date.now();
+      const isNew = t => { const d = Date.parse(t.updated); return !isNaN(d) && (now - d) < 14 * 86400000; };
+      const splitJudul = j => { const m = /^(.*?)\s+[–—-]\s+(.+)$/.exec(j); return m ? [m[1].trim(), m[2].trim()] : [j, '']; };
+      const groups = [];
+      optionalInfo.forEach(t => {
+        const key = t.kategori || 'Lainnya';
+        let g = groups.find(x => x.key === key);
+        if (!g) { g = { key, raw: [] }; groups.push(g); }
+        g.raw.push(t);
+      });
+      groups.forEach(g => {
+        g.raw.sort((a, b) => String(a.mulai).localeCompare(String(b.mulai)));
+        const pre = g.raw.map(t => splitJudul(t.judul)[0]);
+        const same = pre.every(x => x === pre[0]);
+        g.title = same ? pre[0] : g.key.replace(/_/g, ' ');
+        g.icon = (g.raw.find(t => t.icon) || {}).icon || '';
+        g.fresh = g.raw.some(isNew);
+        g.items = g.raw.map(t => ({ nama: same ? (splitJudul(t.judul)[1] || t.judul) : t.judul, mulai: t.mulai, selesai: t.selesai, deskripsi: t.deskripsi, fresh: isNew(t) }));
+      });
+      window._optGroups = groups;
+      const tagIcon = (g, cls) => g.icon
+        ? `<img src="${g.icon}" alt="" loading="lazy" referrerpolicy="no-referrer" class="${cls} object-contain shrink-0" onerror="this.outerHTML='<span class=&quot;text-xl shrink-0&quot;>📋</span>'">`
+        : '<span class="text-xl shrink-0">📋</span>';
+      window._tagIcon = tagIcon;
+      infoBox.innerHTML = groups.length === 0 ? '' : `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <h2 class="text-sm font-extrabold text-slate-900">📢 Info Pendaftaran Lain</h2>
+          <p class="text-xs text-slate-500 mb-3">Pilihan di luar jalur kamu. Ketuk untuk melihat tahapannya.</p>
+          <div class="flex flex-wrap gap-2">${groups.map((g, i) => `
+            <button type="button" onclick="openOptGroup(${i})" class="flex items-center gap-2 pl-2.5 pr-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 active:scale-95 transition text-left">
+              ${tagIcon(g, 'w-8 h-8')}
+              <span class="min-w-0"><span class="block text-xs font-bold text-slate-900 leading-tight">${escHtml(g.title)}</span><span class="block text-[10px] text-slate-500">${g.items.length} tahap</span></span>
+              ${g.fresh ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">BARU</span>' : ''}
+            </button>`).join('')}</div></div>`;
+
+      buildRoad(timeline, statusOf, siswa, activeIdx, doneCount === timeline.length);
+      requestAnimationFrame(() => requestAnimationFrame(() => { R.cur = -1; focusNode(R.active, false); updateRoadUI(); }));
+    }
+
+    /* ===== ROADMAP BERKELOK KIRI KE KANAN (seamless, mengikuti jumlah pos di spreadsheet) =====
+       Pola 6 titik di bawah ini berulang terus ke kanan, berapa pun jumlah posnya.
+       ROAD_Y = tinggi jalan di tiap pos, ROAD_BEND = ketajaman tikungan. */
+    const ROAD_Y = [392, 282, 356, 250, 404, 318];
+    const ROAD_BEND = [0.6, 0.8, 0.55, 0.85, 0.65, 0.5];
+
+    function buildRoad(timeline, statusOf, siswa, activeIdx, allDone) {
+      R.args = [timeline, statusOf, siswa, activeIdx, allDone];
+      const cv = document.getElementById('roadCanvas');
+      const chips = document.getElementById('monthChips');
+      const holder = document.getElementById('roadScroller');
+      const n = timeline.length;
+      R.nodes = []; R.active = Math.max(activeIdx, 0);
+
+      if (!n) {
+        cv.style.width = '100%'; cv.style.height = 'auto';
+        cv.innerHTML = '<p class="text-xs text-slate-400 text-center py-10">Jadwal timeline belum dipublikasikan oleh konselor.</p>';
+        chips.innerHTML = '';
+        return;
+      }
+
+      R.w = holder.clientWidth || Math.min(window.innerWidth - 32, 640);
+      const STEP = 164, X0 = 96, CT = 478, H = 628, LW = 148, LH = 128;
+      const at = i => ({ x: X0 + i * STEP, y: ROAD_Y[(i + 6) % 6] });
+      const nodes = timeline.map((pos, i) => Object.assign(at(i), { month: monthOf(pos.mulai) }));
+      let lastM = nodes.find(nd => nd.month);
+      lastM = lastM ? lastM.month : '';
+      nodes.forEach(nd => { if (nd.month) lastM = nd.month; else nd.month = lastM; });
+      R.nodes = nodes;
+
+      const flag = at(n), W = flag.x + X0;
+      const pts = []; for (let i = -1; i <= n + 1; i++) pts.push(at(i));
+      const pathTo = k => pts.slice(0, k + 1).reduce((d, q, j) => {
+        if (!j) return `M ${q.x} ${q.y}`;
+        const p = pts[j - 1], c = STEP * ROAD_BEND[(j - 1) % 6];
+        return d + ` C ${p.x + c} ${p.y} ${q.x - c} ${q.y} ${q.x} ${q.y}`;
+      }, '');
+      const full = pathTo(pts.length - 1);
+      const done = pathTo(allDone ? n + 1 : R.active + 1);
+      const line = (d, color, width, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" ${extra}/>`;
+
+      const emoji = k => { k = (k || '').toUpperCase(); return k.includes('SNPMB') || k.includes('SNBP') || k.includes('SNBT') ? '🎓' : k.includes('IUP') || k.includes('PTLN') ? '🌏' : k.includes('PTS') ? '🏫' : '📋'; };
+      // ---- Padang rumput: tiap bulan punya warna hijau sendiri + tanaman, batas bulan diberi papan penanda ----
+      const samples = [];
+      for (let j = 1; j < pts.length; j++) {
+        const p = pts[j - 1], q = pts[j], c = STEP * ROAD_BEND[(j - 1) % 6];
+        for (let t = 0; t <= 1.0001; t += 0.05) {
+          const u = 1 - t;
+          samples.push({
+            x: u*u*u*p.x + 3*u*u*t*(p.x + c) + 3*u*t*t*(q.x - c) + t*t*t*q.x,
+            y: u*u*u*p.y + 3*u*u*t*p.y + 3*u*t*t*q.y + t*t*t*q.y
+          });
+        }
+      }
+      const roadYAt = x => { let b = samples[0], bd = Infinity; for (const sp of samples) { const d = Math.abs(sp.x - x); if (d < bd) { bd = d; b = sp; } } return b.y; };
+      const groups = [];
+      nodes.forEach((nd, i) => { const g = groups[groups.length - 1]; if (g && g.month === nd.month) g.last = i; else groups.push({ month: nd.month, first: i, last: i }); });
+      groups.forEach((g, gi) => {
+        g.x0 = gi === 0 ? 0 : (nodes[groups[gi - 1].last].x + nodes[g.first].x) / 2;
+        g.x1 = gi === groups.length - 1 ? W : (nodes[g.last].x + nodes[groups[gi + 1].first].x) / 2;
+      });
+      const GB = 472, GT = 170;
+      const GRASS = [['#bbf7d0', '#4ade80'], ['#86efac', '#22c55e'], ['#d9f99d', '#a3e635'], ['#6ee7b7', '#10b981']];
+      const rng = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const nearNode = (x, r) => nodes.some(nd => Math.abs(nd.x - x) < r);
+      const tree = (x, y, sz, c) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sz.toFixed(2)})"><ellipse cx="0" cy="1" rx="9" ry="3" fill="#064e3b" opacity=".12"/><rect x="-1.8" y="-8" width="3.6" height="9" rx="1.5" fill="#92400e"/><circle cx="0" cy="-16" r="9" fill="${c}"/><circle cx="-5" cy="-11" r="6" fill="${c}" opacity=".9"/><circle cx="5" cy="-11" r="6" fill="${c}" opacity=".9"/></g>`;
+      const bush = (x, y, sz, c) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sz.toFixed(2)})"><ellipse cx="0" cy="1" rx="10" ry="2.5" fill="#064e3b" opacity=".12"/><circle cx="-5" cy="-3" r="5" fill="${c}"/><circle cx="4" cy="-3" r="5.5" fill="${c}"/><circle cx="0" cy="-6" r="5" fill="${c}"/></g>`;
+      const tuft = (x, y, c) => `<path d="M ${x} ${y} l -3 -8 M ${x} ${y} l 0 -10 M ${x} ${y} l 3 -8" stroke="${c}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+      const flower = (x, y, c) => `<g><line x1="${x}" y1="${y}" x2="${x}" y2="${y - 7}" stroke="#16a34a" stroke-width="1.5"/><circle cx="${x}" cy="${y - 8}" r="2.6" fill="${c}"/><circle cx="${x}" cy="${y - 8}" r="1" fill="#fef08a"/></g>`;
+      const FLOWERS = ['#f472b6', '#fb923c', '#fde047', '#ffffff', '#c084fc'];
+
+      let grass = '', plants = '', signs = '';
+      groups.forEach((g, gi) => {
+        const [lt, dk] = GRASS[gi % GRASS.length], rnd = rng(7919 + gi * 104729);
+        grass += `<defs><linearGradient id="gr${gi}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lt}" stop-opacity="0"/><stop offset=".55" stop-color="${lt}" stop-opacity=".75"/><stop offset="1" stop-color="${dk}" stop-opacity=".55"/></linearGradient></defs>`
+          + `<rect x="${g.x0}" y="${GT}" width="${g.x1 - g.x0 + 0.5}" height="${GB - GT}" fill="url(#gr${gi})"/>`
+          + `<rect x="${g.x0}" y="${GB - 6}" width="${g.x1 - g.x0 + 0.5}" height="6" fill="${dk}" opacity=".35"/>`;
+        for (let x = g.x0 + 18; x < g.x1 - 14; x += 26 + rnd() * 22) {
+          const ry = roadYAt(x), kind = rnd(), above = rnd() < 0.45;
+          let y;
+          if (above) { if (nearNode(x, 34)) continue; y = ry - 30 - rnd() * 50; if (y < GT + 30) continue; }
+          else { if (nearNode(x, 14)) continue; y = ry + 34 + rnd() * Math.max(6, GB - 14 - (ry + 34)); if (y > GB - 8) y = GB - 8; if (x - g.x0 < 70 && y > 428) continue; }
+          const sz = 0.75 + rnd() * 0.55;
+          if (kind < 0.28) plants += tree(x, y, sz, dk);
+          else if (kind < 0.5) plants += bush(x, y, sz, dk);
+          else if (kind < 0.78) plants += tuft(x.toFixed(1), y.toFixed(1), dk);
+          else plants += flower(x.toFixed(1), y.toFixed(1), FLOWERS[Math.floor(rnd() * FLOWERS.length)]);
+        }
+        // papan penanda bulan di awal tiap padang
+        const lab = g.month ? monthLabel(g.month) : '', sx = gi === 0 ? 10 : g.x0;
+        const tw = 12 + lab.length * 6.6;
+        signs += (gi > 0 ? `<line x1="${g.x0}" x2="${g.x0}" y1="${GT + 40}" y2="${GB}" stroke="#fff" stroke-width="2" stroke-dasharray="2 5" opacity=".75"/>` : '')
+          + `<rect x="${sx + 5}" y="438" width="3" height="30" rx="1.5" fill="#92400e"/><rect x="${sx + 5}" y="428" width="${tw}" height="20" rx="6" fill="#fff" stroke="${dk}" stroke-width="1.5"/><text x="${sx + 5 + tw / 2}" y="442" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534" font-family="inherit">${escHtml(lab)}</text>`;
+      });
+
+      let h = `<svg class="absolute inset-0 pointer-events-none" width="${W}" height="${H}" aria-hidden="true">
+        ${grass}${plants}
+        ${nodes.map((p, i) => i === R.active ? '' : `<line x1="${p.x}" x2="${p.x}" y1="${p.y + 20}" y2="${CT}" stroke="#a5b4fc" stroke-width="2" stroke-dasharray="3 5"/>`).join('')}
+        ${line(full, '#312e81', 40, 'stroke-opacity=".14" transform="translate(0 7)"')}
+        ${line(full, '#fff', 40)}
+        ${line(full, '#666d7f', 32)}
+        ${line(done, '#4f46e5', 32)}
+        ${line(full, '#fff', 2.5, 'stroke-dasharray="10 12"')}
+        ${signs}
+      </svg>`;
+
+      // Penanda berbentuk pin; ujung bawahnya menunjuk ke jalan
+      const pin = (p, size, skin, inner, attr) => `<button type="button" ${attr} class="road-node absolute flex items-center justify-center border-[3px] border-white shadow-lg font-extrabold ${skin}" style="left:${p.x - size / 2}px;top:${p.y - 14 - size * 1.21}px;width:${size}px;height:${size}px;border-radius:50% 50% 50% 0;transform:rotate(-45deg)"><span class="flex items-center justify-center" style="transform:rotate(45deg)">${inner}</span></button>`;
+
+      timeline.forEach((pos, i) => {
+        const p = nodes[i], st = statusOf(pos), here = i === R.active;
+        let skin = 'bg-indigo-100';
+        if (st === 'selesai') skin = 'bg-emerald-500';
+        else if (st === 'proses') skin = 'bg-amber-400 road-pulse';
+        else if (st === 'perhatian') skin = 'bg-rose-500 road-pulse';
+        if (here) skin = (st === 'perhatian' ? 'bg-rose-500' : 'bg-amber-400') + ' road-pulse';
+        const dot = { selesai: 'bg-emerald-500', proses: 'bg-amber-400', perhatian: 'bg-rose-500' }[st] || 'bg-slate-300';
+        const fb = emoji(pos.kategori);
+        const ic = (cls, fs) => pos.icon
+          ? `<img src="${pos.icon}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false" class="${cls} object-contain" onerror="this.outerHTML='<span class=&quot;${fs}&quot;>${fb}</span>'">`
+          : `<span class="${fs}">${fb}</span>`;
+        const inner = here
+          ? buildAvatarHTML(siswa, 'w-12 h-12 text-sm', true)
+          : `<span class="w-[30px] h-[30px] rounded-full bg-white flex items-center justify-center">${ic('w-5 h-5', 'text-base leading-none')}</span>`;
+        const tgl = pos.selesai && pos.selesai !== pos.mulai && pos.selesai !== '-' ? `${shortDate(pos.mulai)} – ${shortDate(pos.selesai)}` : shortDate(pos.mulai);
+
+        h += pin(p, here ? 58 : 44, skin, inner, `onclick="showPosDetail(${i})" aria-label="${escHtml(pos.judul)}"`);
+        if (!here) h += `<button type="button" onclick="showPosDetail(${i})" class="road-label absolute bg-white rounded-2xl border border-slate-200 shadow-md px-2.5 py-2 text-center overflow-hidden" style="left:${p.x - LW / 2}px;top:${CT}px;width:${LW}px;height:${LH}px">
+          <span class="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${escHtml(tgl)}</span>
+          <span class="block text-[11px] font-bold leading-snug text-slate-800 line-clamp-2 mt-0.5">${escHtml(pos.judul)}</span>
+          ${pos.deskripsi ? `<span class="block text-[10px] leading-snug text-slate-500 line-clamp-3 mt-1">${escHtml(pos.deskripsi)}</span>` : ''}</button>`;
+
+        if (here) {
+          const BW = 208, bl = Math.max(8, p.x - BW / 2);
+          h += `<button type="button" onclick="showPosDetail(${i})" class="road-label absolute bg-white rounded-2xl border-2 border-amber-400 shadow-lg px-3 py-2.5 text-left" style="left:${bl}px;top:14px;width:${BW}px">
+            <span class="flex items-center gap-2 text-[10px] font-bold text-amber-700"><span class="road-pulse px-2 py-0.5 rounded-full bg-amber-400 text-white uppercase tracking-wide">Upcoming</span>${escHtml(tgl)}</span>
+            <span class="block text-[13px] font-extrabold leading-snug line-clamp-2 text-slate-900 mt-0.5">${escHtml(pos.judul)}</span>
+            ${pos.deskripsi ? `<span class="block text-[11px] leading-snug text-slate-600 mt-1 line-clamp-3">${escHtml(pos.deskripsi)}</span>` : ''}
+            <span class="absolute w-3 h-3 bg-white border-r-2 border-b-2 border-amber-400" style="bottom:-7px;left:${Math.min(BW - 24, Math.max(12, p.x - bl - 6))}px;transform:rotate(45deg)"></span></button>`;
+        }
+      });
+
+      h += pin(flag, 44, 'bg-indigo-600', '🏁', 'tabindex="-1" aria-label="Finis"');
+      h += `<div class="absolute text-center bg-indigo-600 text-white rounded-2xl shadow-md py-2 text-[11px] font-bold leading-snug" style="left:${flag.x - 62}px;top:${CT}px;width:124px">Finis 31 Jul 2027<br><span class="font-medium text-indigo-100">Kampus impian</span></div>`;
+
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      cv.style.marginBottom = '10px';
+      cv.innerHTML = h;
+
+      // Chip bulan (dinamis dari data) + tombol "Posisiku"
+      const seen = [];
+      nodes.forEach((nd, i) => { if (nd.month && !seen.find(s => s.key === nd.month)) seen.push({ key: nd.month, idx: i }); });
+      chips.innerHTML = `<button type="button" onclick="focusNode(R.active,true)" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">📍 Posisiku</button>` +
+        seen.map(s => `<button type="button" data-m="${s.key}" onclick="focusNode(${s.idx},true)" class="month-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border bg-white text-slate-600 border-slate-200 transition">${monthLabel(s.key)}</button>`).join('');
+
+      bindRoadEvents();
+    }
+
+    // Geser peta (bukan halaman) ke pos ke-i
+    function focusNode(i, smooth) {
+      const el = document.getElementById('roadScroller'), nd = R.nodes[i];
+      if (!el || !nd || !el.clientWidth) return;
+      const max = el.scrollWidth - el.clientWidth;
+      el.scrollTo({ left: max > 0 ? nd.x / (1 + el.clientWidth / max) : 0, behavior: smooth ? 'smooth' : 'auto' });
+    }
+
+    function stepRoad(d) {
+      if (!R.nodes.length) return;
+      focusNode(Math.min(R.nodes.length - 1, Math.max(0, (R.cur < 0 ? R.active : R.cur) + d)), true);
+    }
+
+    function updateRoadUI() {
+      const el = document.getElementById('roadScroller');
+      if (!el || !R.nodes.length || !el.clientWidth) return;
+      const max = el.scrollWidth - el.clientWidth;
+      const c = el.scrollLeft + (max > 0 ? el.clientWidth * el.scrollLeft / max : 0);
+      let best = R.active, bd = Infinity;
+      if (max > 0) R.nodes.forEach((nd, i) => { const d = Math.abs(nd.x - c); if (d < bd) { bd = d; best = i; } });
+      if (best === R.cur) return;
+      R.cur = best;
+      const m = R.nodes[best].month;
+      document.querySelectorAll('.month-chip').forEach(b => {
+        const on = b.dataset.m === m;
+        b.classList.toggle('bg-indigo-600', on); b.classList.toggle('text-white', on); b.classList.toggle('border-indigo-600', on);
+        b.classList.toggle('bg-white', !on); b.classList.toggle('text-slate-600', !on); b.classList.toggle('border-slate-200', !on);
+        if (on) { const box = b.parentElement; box.scrollTo({ left: b.offsetLeft - box.clientWidth / 2 + b.clientWidth / 2, behavior: 'smooth' }); }
+      });
+    }
+
+    function bindRoadEvents() {
+      if (R.bound) return;
+      R.bound = true;
+      const el = document.getElementById('roadScroller');
+      el.addEventListener('scroll', () => {
+        if (R.raf) return;
+        R.raf = requestAnimationFrame(() => { R.raf = 0; updateRoadUI(); });
+      }, { passive: true });
+      // Di laptop: peta bisa diseret dengan mouse
+      let sx = null, sl = 0, moved = false;
+      el.addEventListener('pointerdown', e => { moved = false; if (e.pointerType === 'mouse') { sx = e.clientX; sl = el.scrollLeft; } });
+      window.addEventListener('pointermove', e => {
+        if (sx === null) return;
+        if (Math.abs(e.clientX - sx) > 5) { moved = true; el.classList.add('dragging'); }
+        if (moved) el.scrollLeft = sl - (e.clientX - sx);
+      });
+      window.addEventListener('pointerup', () => { sx = null; el.classList.remove('dragging'); });
+      el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+      let rt = 0;
+      window.addEventListener('resize', () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => {
+          if (!R.args || !el.clientWidth || Math.abs(el.clientWidth - R.w) < 24) return;
+          buildRoad.apply(null, R.args);
+          focusNode(R.cur < 0 ? R.active : R.cur, false); R.cur = -1; updateRoadUI();
+        }, 200);
+      });
+    }
+
+    function openSheet(inner) {
+      let m = document.getElementById('posModal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'posModal';
+        m.className = 'fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-900/50 p-3';
+        m.onclick = e => { if (e.target === m) closeSheet(); };
+        document.body.appendChild(m);
+      }
+      m.innerHTML = `<div class="sheet-in w-full max-w-md max-h-[88vh] overflow-y-auto bg-white rounded-3xl p-5 shadow-2xl text-slate-800">${inner}</div>`;
+    }
+    function closeSheet() { const m = document.getElementById('posModal'); if (m) m.remove(); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+    function showPosDetail(idx) {
+      const d = window._mapData; if (!d) return;
+      const pos = d.timeline[idx]; const prog = d.progress.find(p => p.idPos === pos.idPos);
+      const st = prog ? prog.status : 'Belum';
+      const tone = { selesai: 'bg-emerald-100 text-emerald-800', proses: 'bg-amber-100 text-amber-800', perhatian: 'bg-rose-100 text-rose-800' }[st.toLowerCase()] || 'bg-slate-100 text-slate-600';
+      openSheet(`
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap"><span class="text-[11px] font-bold text-indigo-700">${escHtml(pos.kategori)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${tone}">${escHtml(st)}</span></div>
+            <h3 class="text-base font-extrabold leading-snug mt-1">${escHtml(pos.judul)}</h3>
+            <p class="text-xs text-slate-500 mt-1">📅 ${escHtml(pos.mulai)} s.d. ${escHtml(pos.selesai)}</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            ${pos.icon ? `<img src="${pos.icon}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 object-contain" onerror="this.style.display='none'">` : ''}
+            <button onclick="closeSheet()" class="p-1.5 text-slate-400 hover:text-slate-700">✕</button>
+          </div>
+        </div>
+        ${pos.deskripsi ? `<p class="text-sm text-slate-600 mt-3 leading-relaxed">${escHtml(pos.deskripsi)}</p>` : ''}
+        ${prog && prog.catatan ? `<div class="mt-3 text-sm bg-emerald-50 text-emerald-900 rounded-2xl px-3.5 py-2.5"><strong>Catatan Konselor:</strong> ${escHtml(prog.catatan)}</div>` : ''}`);
+    }
+
+    function openOptGroup(i) {
+      const g = (window._optGroups || [])[i]; if (!g) return;
+      openSheet(`
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="flex items-center gap-3 min-w-0">${window._tagIcon(g, 'w-11 h-11')}
+            <div class="min-w-0"><h3 class="font-extrabold text-base leading-tight">${escHtml(g.title)}</h3><p class="text-xs text-slate-500">${g.items.length} tahap • bersifat pilihan</p></div></div>
+          <button onclick="closeSheet()" class="p-1.5 text-slate-400 hover:text-slate-700">✕</button>
+        </div>
+        <ol class="space-y-2.5">${g.items.map((t, n) => `
+          <li class="flex gap-3 rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5">
+            <span class="shrink-0 w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">${n + 1}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-bold text-slate-900">${escHtml(t.nama)}</span>${t.fresh ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">BARU</span>' : ''}</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">📅 ${escHtml(shortDateY(t.mulai))} s.d. ${escHtml(shortDateY(t.selesai))}</p>
+              ${t.deskripsi ? `<p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${escHtml(t.deskripsi)}</p>` : ''}
+            </div>
+          </li>`).join('')}</ol>
+        <p class="text-[11px] text-slate-400 mt-3">Berminat? Hubungi konselor BK agar pos ini ditambahkan ke peta kamu.</p>`);
+    }
+
+    function openStudentDetail() {
+      const d = window._student; if (!d) return;
+      const { siswa, logs, doneCount, total } = d;
+      const latest = logs[0] || null;
+      const pct = total ? Math.round(doneCount / total * 100) : 0;
+      const sec = (title, body, tone = 'bg-slate-50 border-slate-200/70') => `<div class="rounded-2xl border ${tone} p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${title}</p>${body}</div>`;
+      openSheet(`
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">${buildAvatarHTML(siswa, 'w-12 h-12 text-sm')}
+            <div><h3 class="font-extrabold text-base leading-tight">${escHtml(siswa.nama)}</h3><p class="text-xs text-slate-500">${escHtml(siswa.kelas)} • NIS ${escHtml(siswa.nis)}</p></div></div>
+          <button onclick="closeSheet()" class="p-1.5 text-slate-400 hover:text-slate-700">✕</button>
+        </div>
+        <div class="space-y-3">
+          ${sec('Progres Pos', `<div class="flex items-end justify-between"><span class="text-2xl font-extrabold">${doneCount}/${total}</span><span class="text-xs text-slate-500">pos selesai</span></div><div class="h-2 rounded-full bg-slate-200 mt-2 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div>`)}
+          ${sec('🧭 Rencana Cadangan (B & C)', renderPilihan(siswa.planBc))}
+          ${sec('Status Jalur', `<p class="text-sm font-semibold text-slate-800">SNBP: ${escHtml(siswa.statusSnbp)} <span class="text-slate-300">|</span> SNBT: ${escHtml(siswa.statusSnbt)}</p>`)}
+          ${sec('Berkas & Orang Tua', `<p class="text-sm font-semibold text-amber-700">${escHtml(latest && latest.statusOrtu ? latest.statusOrtu : 'Menunggu konfirmasi orang tua')}</p>`)}
+          ${latest && latest.actionItem ? sec('📌 Fokus Tugas Saat Ini', `<p class="text-sm text-slate-800 leading-relaxed">${escHtml(latest.actionItem)}</p>`, 'bg-amber-50 border-amber-100') : ''}
+          ${sec('📋 Catatan Hasil Audiensi', logs.length === 0
+            ? '<p class="text-xs text-slate-400">Belum ada riwayat catatan audiensi.</p>'
+            : `<div class="space-y-2.5">${logs.map(l => `<div class="bg-white border border-slate-200/80 rounded-xl p-3 text-xs space-y-1.5"><div class="flex items-center justify-between"><span class="font-bold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700">Audiensi ${escHtml(l.subjek)}</span><span class="text-slate-400 text-[11px]">${escHtml(l.tanggal)}</span></div><p class="text-slate-700 leading-relaxed">${escHtml(l.ringkasan)}</p></div>`).join('')}</div>`)}
+        </div>`);
+    }
+
+    // ==========================================
+    // FUNGSI DASHBOARD KONSELOR & DIKTE AI
+    // ==========================================
+    function getClassTheme(kelas) {
+      const k = (kelas || '').toUpperCase();
+      if (k.includes('STEAM')) return { ring: 'ring-blue-500', bg: 'bg-blue-50 text-blue-700' };
+      if (k.includes('IGPA')) return { ring: 'ring-emerald-500', bg: 'bg-emerald-50 text-emerald-700' };
+      if (k.includes('BUSSLAW')) return { ring: 'ring-amber-500', bg: 'bg-amber-50 text-amber-700' };
+      return { ring: 'ring-slate-400', bg: 'bg-slate-100 text-slate-700' };
+    }
+
+    function isOpt(t) { return String(t.sifat || '').toLowerCase() === 'opsional'; }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // Ubah "SNBP: 1. A; 2. B" atau "1. A; 2. B" menjadi daftar bernomor yang rapi
+    function renderPilihan(text, onDark = false) {
+      const raw = String(text || '').trim();
+      if (!raw || raw === '-' || raw === 'Belum ditentukan') return `<p class="text-sm ${onDark ? 'text-white/60' : 'text-slate-400'}">Belum ditentukan</p>`;
+      const groups = []; let cur = { label: '', items: [] };
+      raw.split(/[;\n]+/).map(s => s.trim()).filter(Boolean).forEach(seg => {
+        const m = seg.match(/^([A-Za-z][A-Za-z \/]{1,14}):\s*(.*)$/);
+        if (m) { if (cur.items.length || cur.label) groups.push(cur); cur = { label: m[1], items: [] }; seg = m[2]; }
+        seg = seg.replace(/^\d+\s*[.)]\s*/, '').trim();
+        if (seg) cur.items.push(seg);
+      });
+      if (cur.items.length || cur.label) groups.push(cur);
+      return groups.map(g => `
+        ${g.label ? `<p class="text-[11px] font-semibold ${onDark ? 'text-indigo-200' : 'text-indigo-700'} mt-2 mb-1">${escHtml(g.label)}</p>` : ''}
+        <ol class="space-y-1">${g.items.map((it, i) => `
+          <li class="flex items-start gap-2 text-sm ${onDark ? 'text-white' : 'text-slate-800'}">
+            <span class="mt-0.5 w-4.5 h-4.5 min-w-[18px] h-[18px] rounded-full ${onDark ? 'bg-white/20 border-white/30 text-white' : 'bg-white border border-slate-200 text-slate-500'} border text-[10px] font-semibold flex items-center justify-center">${i + 1}</span>
+            <span>${escHtml(it)}</span>
+          </li>`).join('')}</ol>`).join('');
+    }
+
+    function buildAvatarHTML(siswa, sizeClass = 'w-9 h-9 text-xs', onColor = false) {
+      const theme = getClassTheme(siswa.kelas);
+      const initials = siswa.nama.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+      const ring = onColor ? 'ring-white/90' : theme.ring;
+      const fallbackBg = onColor ? 'bg-white text-slate-700' : theme.bg;
+      const fallback = `<div class="${sizeClass} rounded-full ring-2 ${ring} ${fallbackBg} font-bold flex items-center justify-center shrink-0">${initials}</div>`;
+      if (!siswa.fotoUrl) return fallback;
+      return `<span class="inline-flex shrink-0">
+        <img src="${siswa.fotoUrl}" alt="${escHtml(siswa.nama)}" loading="lazy" referrerpolicy="no-referrer"
+          onerror="this.parentElement.outerHTML=this.parentElement.dataset.fb" 
+          class="${sizeClass} aspect-square rounded-full object-cover object-top ring-2 ${ring} bg-white">
+      </span>`.replace('<span class="inline-flex shrink-0">', `<span class="inline-flex shrink-0" data-fb='${fallback.replace(/'/g, "&#39;")}'>`);
+    }
+
+    function setFilterKelas(kelas) {
+      currentFilterKelas = kelas;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const activeId = kelas === 'ALL' ? 'btn-ALL' : 'btn-' + kelas.replace('XII ', '');
+      const activeBtn = document.getElementById(activeId);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        activeBtn.classList.remove('text-slate-600');
+      }
+      refreshActiveCounselorTab();
+    }
+
+    function getFiltered() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      return appData.siswa.filter(s => {
+        const matchKelas = currentFilterKelas === 'ALL' || s.kelas.toUpperCase() === currentFilterKelas;
+        return matchKelas && (s.nama.toLowerCase().includes(query) || s.nis.includes(query));
+      }).sort((a, b) => a.kelas.localeCompare(b.kelas, 'id') ||
+        a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' }) ||
+        a.nis.localeCompare(b.nis));
+    }
+
+    const progOf = (nis, idPos) => appData.progress.find(p => p.nis === nis && p.idPos === idPos);
+    // Siswa yang terdampak "pilih semua": semua siswa terfilter, kecuali pos opsional yang tidak diikuti
+    const colTargets = pos => getFiltered().filter(s => !(isOpt(pos) && !progOf(s.nis, pos.idPos)));
+
+    function renderTimelineHeader() {
+      const headerRow = document.getElementById('timelineHeader');
+      while (headerRow.children.length > 1) headerRow.removeChild(headerRow.lastChild);
+
+      appData.timeline.forEach(pos => {
+        const opt = isOpt(pos);
+        const tg = colTargets(pos);
+        const allOn = tg.length > 0 && tg.every(s => { const p = progOf(s.nis, pos.idPos); return p && p.status.toLowerCase() === 'selesai'; });
+        const th = document.createElement('th');
+        th.className = 'sticky top-0 z-20 px-3 py-2 font-medium w-[170px] min-w-[170px] max-w-[170px] sm:w-[200px] sm:min-w-[200px] sm:max-w-[200px] border-r border-white/60 align-top shadow-[0_1px_0_#e2e8f0] ' + (opt ? 'bg-amber-100' : 'bg-indigo-50');
+        th.title = (opt ? 'Opsional' : 'Umum') + ' • ' + pos.judul;
+        th.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider truncate ${opt ? 'text-amber-700' : 'text-indigo-600'}">${escHtml(pos.kategori)}</span>
+            <button type="button" role="switch" aria-checked="${allOn}" aria-label="Tandai semua selesai" title="Tandai semua siswa yang tampil" ${tg.length ? '' : 'disabled'} onclick="toggleColumn('${pos.idPos}')"
+              class="relative shrink-0 w-9 h-5 rounded-full transition-colors disabled:opacity-40 ${allOn ? 'bg-emerald-500' : 'bg-slate-300'}"><span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${allOn ? 'translate-x-4' : ''}"></span></button>
+          </div>
+          <div class="text-[11px] font-semibold text-slate-800 leading-snug line-clamp-2 mt-0.5">${escHtml(pos.judul)}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5 whitespace-nowrap">${escHtml(shortDateY(pos.mulai))} – ${escHtml(shortDateY(pos.selesai))}</div>`;
+        headerRow.appendChild(th);
+      });
+    }
+
+    // Pilih semua: Selesai untuk semua siswa yang tampil; bila semuanya sudah Selesai, dibatalkan jadi Belum.
+    function toggleColumn(idPos) {
+      const pos = appData.timeline.find(t => t.idPos === idPos); if (!pos) return;
+      const tg = colTargets(pos); if (!tg.length) return;
+      const allOn = tg.every(s => { const p = progOf(s.nis, idPos); return p && p.status.toLowerCase() === 'selesai'; });
+      const newStatus = allOn ? 'Belum' : 'Selesai';
+      const who = currentFilterKelas === 'ALL' ? 'semua siswa yang tampil' : 'siswa ' + currentFilterKelas;
+      if (!confirm(`${allOn ? 'Batalkan "Selesai"' : 'Tandai "Selesai"'} untuk ${tg.length} siswa (${who}) pada pos:\n${pos.judul}?`)) return;
+
+      const backups = [];
+      const items = tg.map(s => {
+        const idx = appData.progress.findIndex(p => p.nis === s.nis && p.idPos === idPos);
+        const prev = idx > -1 ? Object.assign({}, appData.progress[idx]) : null;
+        backups.push({ nis: s.nis, prev });
+        const item = { nis: s.nis, idPos: idPos, status: newStatus, catatan: prev ? prev.catatan : '' };
+        if (idx > -1) appData.progress[idx] = item; else appData.progress.push(item);
+        return item;
+      });
+      renderTracker();
+
+      const revert = msg => {
+        backups.forEach(b => {
+          const i = appData.progress.findIndex(p => p.nis === b.nis && p.idPos === idPos);
+          if (b.prev) appData.progress[i] = b.prev; else if (i > -1) appData.progress.splice(i, 1);
+        });
+        renderTracker();
+        alert('Gagal menyimpan, perubahan dibatalkan. ' + (msg || ''));
+      };
+      google.script.run
+        .withSuccessHandler(res => { if (!res || !res.success) revert(res && res.error); })
+        .withFailureHandler(err => revert(err.message))
+        .updateStudentPosProgressBatch(items);
+    }
+
+    // Tinggi tabel mengikuti layar, sehingga header kolom & kolom siswa tetap menempel saat digulir
+    function fitTracker() {
+      const box = document.getElementById('trackerScroll');
+      if (!box || document.getElementById('counselorView').classList.contains('hidden')) return;
+      box.style.maxHeight = 'none';
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      box.style.maxHeight = Math.max(280, window.innerHeight - top - 16) + 'px';
+    }
+    window.addEventListener('resize', fitTracker);
+    if (window.ResizeObserver) new ResizeObserver(() => fitTracker()).observe(document.querySelector('#counselorView header'));
+
+    function renderTracker() {
+      renderTimelineHeader();
+      const tbody = document.getElementById('trackerBody');
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      tbody.innerHTML = '';
+
+      const filtered = appData.siswa.filter(s => {
+        const matchKelas = currentFilterKelas === 'ALL' || s.kelas.toUpperCase() === currentFilterKelas;
+        const matchSearch = s.nama.toLowerCase().includes(query) || s.nis.includes(query);
+        return matchKelas && matchSearch;
+      });
+
+      filtered.sort((a, b) => a.kelas.localeCompare(b.kelas, 'id') ||
+        a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' }) ||
+        a.nis.localeCompare(b.nis));
+
+      document.getElementById('studentCount').textContent = `Menampilkan ${filtered.length} dari ${appData.siswa.length} siswa`;
+
+      filtered.forEach(siswa => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/90 transition cursor-pointer group';
+        tr.onclick = () => openDrawer(siswa.nis);
+
+        const theme = getClassTheme(siswa.kelas);
+
+const k = siswa.kelas.toUpperCase();
+        const pill = k.includes('STEAM') ? 'bg-blue-500' : k.includes('IGPA') ? 'bg-emerald-500' : k.includes('BUSSLAW') ? 'bg-orange-500' : 'bg-slate-500';
+        const sts = appData.timeline.map(pos => {
+          const prog = appData.progress.find(p => p.nis === siswa.nis && p.idPos === pos.idPos);
+          return { prog, status: prog ? prog.status.toLowerCase() : 'belum', skip: isOpt(pos) && !prog };
+        });
+        let lastDone = -1;
+        sts.forEach((s, i) => { if (s.status === 'selesai') lastDone = i; });
+        const nSelesai = sts.filter(s => s.status === 'selesai').length;
+        const nPerhatian = sts.filter(s => s.status === 'perhatian').length;
+        const tail = lastDone >= 0;
+
+        let rowHTML = `
+          <td class="sticky left-0 z-10 bg-white pl-3 ${tail ? 'pr-0' : 'pr-3'} py-2.5">
+            <div class="flex items-center gap-2.5 sm:gap-3.5 h-[72px] sm:h-[84px] pl-2.5 sm:pl-3 pr-3 sm:pr-5 text-white shadow-sm ${pill} rounded-l-[2.5rem] ${tail ? '' : 'rounded-r-[2.5rem]'} min-w-[180px] sm:min-w-[330px]">
+              ${buildAvatarHTML(siswa, 'w-[44px] h-[44px] sm:w-[60px] sm:h-[60px] text-sm sm:text-base', true)}
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] text-white/80 truncate">${siswa.kelas} &nbsp;NIS ${siswa.nis}</div>
+                <div class="text-[13px] sm:text-base font-semibold leading-tight line-clamp-2 sm:truncate">${escHtml(siswa.nama)}</div>
+              </div>
+              <div class="text-center hidden sm:block"><div class="text-[10px] text-white/75">Selesai</div><div class="text-xl font-bold leading-none mt-0.5">${nSelesai}</div></div>
+              <div class="text-center hidden sm:block"><div class="text-[10px] text-white/75">Perhatian</div><div class="text-xl font-bold leading-none mt-0.5">${nPerhatian}</div></div>
+            </div>
+          </td>`;
+
+        sts.forEach((s, i) => {
+          const { prog, status } = s;
+          const onBand = i <= lastDone;
+          let style = 'bg-slate-100 text-slate-400 border-slate-200', dot = 'bg-slate-300', label = 'Belum';
+          if (status === 'selesai') { style = onBand ? 'bg-white/90 text-emerald-700 border-white' : 'bg-emerald-50 text-emerald-700 border-emerald-200'; dot = 'bg-emerald-500'; label = 'Selesai'; }
+          else if (status === 'proses') { style = 'bg-amber-50 text-amber-700 border-amber-200'; dot = 'bg-amber-400'; label = 'Proses'; }
+          else if (status === 'perhatian') { style = 'bg-rose-50 text-rose-700 border-rose-200'; dot = 'bg-rose-500'; label = 'Perhatian'; }
+          const chip = s.skip ? `<span class="text-[11px] ${onBand ? 'text-white/70' : 'text-slate-300'}">— tidak ikut</span>` : `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium ${style}"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${label}</div>`;
+          const on = status === 'selesai';
+          const swTrack = on ? (onBand ? 'bg-white/40' : 'bg-emerald-500') : 'bg-slate-300';
+          const sw = s.skip ? '' : `<button type="button" role="switch" aria-checked="${on}" aria-label="Tandai selesai" onclick="event.stopPropagation(); togglePos('${siswa.nis}','${appData.timeline[i].idPos}')" class="relative shrink-0 w-11 h-6 rounded-full transition-colors ${swTrack}"><span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}"></span></button>`;
+          const ctrl = `<div class="flex items-center gap-2">${sw}${chip}</div>`;
+          const note = prog && prog.catatan ? `<p class="text-[10px] ${onBand ? 'text-white/85' : 'text-slate-400'} mt-1 line-clamp-1">${escHtml(prog.catatan)}</p>` : '';
+          if (onBand) {
+            rowHTML += `<td class="p-0 py-2.5"><div class="h-[72px] sm:h-[84px] flex flex-col justify-center px-3 sm:px-4 text-white ${pill} ${i === lastDone ? 'rounded-r-[2.5rem] mr-3' : ''}">${ctrl}${note}</div></td>`;
+          } else {
+            rowHTML += `<td class="px-3 sm:px-4 py-3 border-r border-slate-100">${ctrl}${note}</td>`;
+          }
+        });
+
+                tr.innerHTML = rowHTML;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openDrawer(nis) {
+      const siswa = appData.siswa.find(s => s.nis === nis);
+      if (!siswa) return;
+      activeSiswa = siswa;
+      resetAIForm();
+      setSubjek('Siswa');
+
+      document.getElementById('drawerAvatarContainer').innerHTML = buildAvatarHTML(siswa, 'w-12 h-12 text-sm');
+      document.getElementById('drawerName').textContent = siswa.nama;
+      document.getElementById('drawerMeta').textContent = `${siswa.kelas} • NIS: ${siswa.nis} • PIN Ortu: ${siswa.pin || '-'}`;
+      document.getElementById('drawerStatusTag').textContent = `SNBP: ${siswa.statusSnbp} | SNBT: ${siswa.statusSnbt}`;
+      document.getElementById('drawerTarget').innerHTML = renderPilihan(siswa.targetUtama);
+      document.getElementById('drawerPlanBc').innerHTML = renderPilihan(siswa.planBc);
+
+      // Isi dropdown Pos Timeline
+      const posSelect = document.getElementById('selectPosUpdate');
+      posSelect.innerHTML = appData.timeline.map(t => `<option value="${t.idPos}">${t.idPos}: ${t.judul}${isOpt(t) ? ' (Opsional)' : ''}</option>`).join('');
+      document.getElementById('inputPosCatatan').value = '';
+
+      const folderLink = document.getElementById('drawerFolderLink');
+      if (siswa.folderBerkas) { folderLink.href = siswa.folderBerkas; folderLink.classList.remove('hidden'); }
+      else { folderLink.classList.add('hidden'); }
+
+      renderDrawerLogs(nis);
+
+      document.getElementById('drawerOverlay').classList.remove('hidden');
+      document.getElementById('studentDrawer').classList.remove('translate-x-full');
+    }
+
+    function savePosStatus() {
+      const btn = document.getElementById('btnSavePos');
+      const idPos = document.getElementById('selectPosUpdate').value;
+      const status = document.getElementById('selectStatusUpdate').value;
+      const catatan = document.getElementById('inputPosCatatan').value.trim();
+
+      if (!idPos || !activeSiswa) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Pos';
+          if (!res.success) {
+            alert('Gagal update pos: ' + res.error);
+            return;
+          }
+          // Perbarui array progress di layar
+          const idx = appData.progress.findIndex(p => p.nis === res.progressItem.nis && p.idPos === res.progressItem.idPos);
+          if (idx > -1) {
+            appData.progress[idx] = res.progressItem;
+          } else {
+            appData.progress.push(res.progressItem);
+          }
+          document.getElementById('inputPosCatatan').value = '';
+          renderTracker();
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Pos';
+          alert('Error: ' + err.message);
+        })
+        .updateStudentPosProgress({
+          nis: activeSiswa.nis,
+          idPos: idPos,
+          status: status,
+          catatan: catatan
+        });
+    }
+
+    // Saklar cepat: Belum <-> Selesai langsung dari dashboard
+    function togglePos(nis, idPos) {
+      const idx = appData.progress.findIndex(p => p.nis === nis && p.idPos === idPos);
+      const prev = idx > -1 ? Object.assign({}, appData.progress[idx]) : null;
+      const newStatus = prev && prev.status.toLowerCase() === 'selesai' ? 'Belum' : 'Selesai';
+      const item = { nis: nis, idPos: idPos, status: newStatus, catatan: prev ? prev.catatan : '' };
+      if (idx > -1) appData.progress[idx] = item; else appData.progress.push(item);
+      renderTracker();
+
+      const revert = function(msg) {
+        const i = appData.progress.findIndex(p => p.nis === nis && p.idPos === idPos);
+        if (prev) { appData.progress[i] = prev; } else if (i > -1) { appData.progress.splice(i, 1); }
+        renderTracker();
+        alert('Gagal menyimpan, perubahan dibatalkan. ' + (msg || ''));
+      };
+      google.script.run
+        .withSuccessHandler(function(res) { if (!res.success) revert(res.error); })
+        .withFailureHandler(function(err) { revert(err.message); })
+        .updateStudentPosProgress(item);
+    }
+
+    function setSubjek(subjek) {
+      selectedSubjek = subjek;
+      const btnSiswa = document.getElementById('subjek-Siswa');
+      const btnOrtu = document.getElementById('subjek-Ortu');
+      if (subjek === 'Siswa') {
+        btnSiswa.className = 'px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium transition';
+        btnOrtu.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btnOrtu.className = 'px-2.5 py-1 rounded-md bg-indigo-600 text-white font-medium transition';
+        btnSiswa.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function showAiError(msg) {
+      const el = document.getElementById('aiErrorAlert');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function setAiBusy(busy) {
+      const btn = document.getElementById('btnProcessAI');
+      btn.disabled = busy;
+      btn.classList.toggle('opacity-70', busy);
+      btn.classList.toggle('cursor-wait', busy);
+      document.getElementById('aiBtnLabel').textContent = busy ? 'AI Merapikan...' : 'Rapikan dengan AI';
+    }
+
+    // Dipakai oleh rekaman suara (audio diisi) maupun tombol teks manual (tanpa argumen)
+    function runAISummary(audio) {
+      const errAlert = document.getElementById('aiErrorAlert');
+      errAlert.classList.add('hidden');
+
+      const rawText = document.getElementById('rawDictationBox').value.trim();
+      const fromAudio = !!(audio && audio.audioBase64);
+
+      if (!fromAudio && !rawText) {
+        showAiError('Belum ada catatan. Ketik poin hasil wawancara dulu.');
+        return;
+      }
+
+      setAiBusy(true, fromAudio);
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          setAiBusy(false, fromAudio);
+          if (!res.success) { showAiError(res.error); return; }
+
+          document.getElementById('prevRingkasan').value = res.data.ringkasan_ai;
+          document.getElementById('prevActionItem').value = res.data.action_item_rumah;
+          document.getElementById('prevStatusOrtu').value = res.data.status_ortu_berkas;
+          document.getElementById('aiPreviewCard').classList.remove('hidden');
+        })
+        .withFailureHandler(function(err) {
+          setAiBusy(false, fromAudio);
+          showAiError('Terjadi kesalahan: ' + err.message);
+        })
+        .processDictationWithAI({
+          nis: activeSiswa.nis,
+          namaSiswa: activeSiswa.nama,
+          kelas: activeSiswa.kelas,
+          targetUtama: activeSiswa.targetUtama,
+          subjek: selectedSubjek,
+          rawText: rawText,
+          audioBase64: fromAudio ? audio.audioBase64 : '',
+          audioMime: fromAudio ? audio.audioMime : ''
+        });
+    }
+
+    function saveStructuredLog() {
+      const btnSave = document.getElementById('btnSaveLog');
+      const saveLabel = document.getElementById('saveBtnLabel');
+      const errAlert = document.getElementById('aiErrorAlert');
+      errAlert.classList.add('hidden');
+
+      btnSave.disabled = true;
+      btnSave.classList.add('opacity-70', 'cursor-wait');
+      saveLabel.textContent = 'Menyimpan...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btnSave.disabled = false;
+          btnSave.classList.remove('opacity-70', 'cursor-wait');
+          saveLabel.textContent = 'Simpan ke Spreadsheet';
+
+          if (!res.success) {
+            errAlert.textContent = res.error;
+            errAlert.classList.remove('hidden');
+            return;
+          }
+
+          appData.logs.unshift(res.newLog);
+          resetAIForm();
+          renderDrawerLogs(activeSiswa.nis);
+        })
+        .withFailureHandler(function(err) {
+          btnSave.disabled = false;
+          btnSave.classList.remove('opacity-70', 'cursor-wait');
+          saveLabel.textContent = 'Simpan ke Spreadsheet';
+          errAlert.textContent = 'Gagal menyimpan: ' + err.message;
+          errAlert.classList.remove('hidden');
+        })
+        .saveAudiensiLog({
+          nis: activeSiswa.nis,
+          subjek: selectedSubjek,
+          ringkasan_ai: document.getElementById('prevRingkasan').value.trim(),
+          action_item_rumah: document.getElementById('prevActionItem').value.trim(),
+          status_ortu_berkas: document.getElementById('prevStatusOrtu').value.trim()
+        });
+    }
+
+    function resetAIForm() {
+      document.getElementById('rawDictationBox').value = '';
+      document.getElementById('aiPreviewCard').classList.add('hidden');
+      document.getElementById('aiErrorAlert').classList.add('hidden');
+    }
+
+    function renderDrawerLogs(nis) {
+      const studentLogs = appData.logs.filter(l => l.nis === nis);
+      const logsContainer = document.getElementById('drawerLogs');
+      
+      if (studentLogs.length === 0) {
+        logsContainer.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 rounded-xl p-4 text-center">Belum ada catatan audiensi untuk siswa ini.</div>`;
+      } else {
+        logsContainer.innerHTML = studentLogs.map(log => `
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs space-y-2 shadow-2xs">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${log.subjek}</span>
+              <span class="text-slate-400">${log.tanggal}</span>
+            </div>
+            <p class="text-slate-700 leading-relaxed">${log.ringkasan}</p>
+            ${log.actionItem ? `<div class="bg-amber-50/70 border border-amber-100 text-amber-800 px-2.5 py-1.5 rounded-lg text-[11px]"><strong>Tugas Rumah:</strong> ${log.actionItem}</div>` : ''}
+            ${log.statusOrtu ? `<div class="text-[11px] text-slate-500">Status Ortu/Berkas: <span class="font-medium text-slate-700">${log.statusOrtu}</span></div>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.add('hidden');
+      document.getElementById('studentDrawer').classList.add('translate-x-full');
+    }
+
+    // ==========================================
+    // HASIL TRYOUT SNBT (TAMPILAN SISWA & KONSELOR)
+    // ==========================================
+    const SUBTES_INFO = {
+      PU: 'Penalaran Umum', PPU: 'Pengetahuan & Pemahaman Umum', PBM: 'Pemahaman Bacaan & Menulis',
+      PK: 'Pengetahuan Kuantitatif', LBI: 'Literasi Bahasa Indonesia', LBE: 'Literasi Bahasa Inggris', PM: 'Penalaran Matematika'
+    };
+    const fmtSkor = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const meanOf = a => { a = a.filter(v => v != null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
+    const tryoutNo = id => String(id).replace(/\D+/g, '');
+
+    // Batas skor: ubah dua angka ini bila target berubah
+    const SKOR_UNGGUL = 650, SKOR_MEDIUM = 550;
+    function toneOf(v) {
+      if (v == null) return { chip: 'bg-slate-100 text-slate-400', bar: 'bg-slate-300' };
+      if (v >= SKOR_UNGGUL) return { chip: 'bg-blue-100 text-blue-800', bar: 'bg-blue-600' };
+      if (v >= SKOR_MEDIUM) return { chip: 'bg-emerald-100 text-emerald-800', bar: 'bg-emerald-500' };
+      return { chip: 'bg-orange-100 text-orange-800', bar: 'bg-orange-500' };
+    }
+
+    function loadingBox(msg) {
+      return `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-sm text-slate-500"><span class="inline-block w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin align-middle mr-2"></span>${msg}</div>`;
+    }
+    function errorBox(msg, retry) {
+      return `<div class="bg-rose-50 border border-rose-200 rounded-3xl p-6 text-center"><p class="text-sm text-rose-700">${escHtml(msg || 'Gagal memuat data.')}</p><button type="button" onclick="${retry}" class="mt-3 px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Coba lagi</button></div>`;
+    }
+    function emptyBox(msg) {
+      return `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center"><div class="text-3xl mb-2">📝</div><p class="text-sm text-slate-500">${msg}</p></div>`;
+    }
+
+    // Grafik garis sederhana (SVG). series: [{label, mine, ref}]
+    function trendSvg(series, mineName, refName) {
+      const vals = series.flatMap(s => [s.mine, s.ref]).filter(v => v != null);
+      if (!vals.length) return '';
+      const W = 320, H = 160, P = { l: 36, r: 14, t: 18, b: 28 };
+      let lo = Math.min(...vals), hi = Math.max(...vals);
+      const pad = Math.max(30, (hi - lo) * 0.25);
+      lo = Math.max(150, Math.floor((lo - pad) / 50) * 50); hi = Math.min(1000, Math.ceil((hi + pad) / 50) * 50);
+      if (hi - lo < 100) hi = lo + 100;
+      const x = i => P.l + (series.length === 1 ? (W - P.l - P.r) / 2 : i * (W - P.l - P.r) / (series.length - 1));
+      const y = v => P.t + (hi - v) / (hi - lo) * (H - P.t - P.b);
+      const ticks = [lo, Math.round((lo + hi) / 2), hi];
+      const grid = ticks.map(t => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#e2e8f0" stroke-width="1"/><text x="${P.l - 6}" y="${y(t) + 3}" text-anchor="end" font-size="9" fill="#94a3b8">${t}</text>`).join('');
+      const line = (key, color, dash) => {
+        const pts = series.map((s, i) => s[key] == null ? null : [x(i), y(s[key])]);
+        let d = '', pen = false;
+        pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? ' L' : ' M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); pen = true; });
+        return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${dash ? 2 : 3}" ${dash ? 'stroke-dasharray="5 5"' : ''} stroke-linecap="round" stroke-linejoin="round"/>` +
+          pts.map((p, i) => p ? `<circle cx="${p[0]}" cy="${p[1]}" r="${dash ? 2.5 : 4.5}" fill="${color}" stroke="#fff" stroke-width="1.5"/>` + (dash ? '' : `<text x="${p[0]}" y="${p[1] - 9}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4338ca">${Math.round(series[i][key])}</text>`) : '').join('');
+      };
+      const xl = series.map((s, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">${escHtml(s.label)}</text>`).join('');
+      const legend = `<div class="flex items-center gap-4 text-[10px] text-slate-500 mt-1 justify-center"><span class="flex items-center gap-1"><i class="w-3 h-1 rounded bg-indigo-500 inline-block"></i>${escHtml(mineName)}</span>${refName ? `<span class="flex items-center gap-1"><i class="w-3 h-0 border-t-2 border-dashed border-slate-400 inline-block"></i>${escHtml(refName)}</span>` : ''}</div>`;
+      return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Grafik perkembangan skor">${grid}${line('ref', '#94a3b8', true)}${line('mine', '#6366f1', false)}${xl}</svg>${legend}`;
+    }
+
+    // ---------- TAMPILAN SISWA ----------
+    let ST = { data: null, loading: false, sel: null };
+
+    function styleTabBtn(id, on) {
+      const b = document.getElementById(id); if (!b) return;
+      b.className = 'relative py-2.5 rounded-full text-sm transition-colors ' + (on ? 'font-bold text-slate-900' : 'font-semibold text-slate-500');
+      if (on) document.getElementById('tabPill').style.transform = id === 'tabBtnTryout' ? 'translateX(100%)' : 'none';
+    }
+
+    function resetStudentTabs() {
+      ST = { data: null, loading: false, sel: null };
+      document.getElementById('tabTryout').innerHTML = '';
+      switchStudentTab('peta');
+    }
+
+    function switchStudentTab(t) {
+      const peta = t === 'peta';
+      document.getElementById('tabPeta').classList.toggle('hidden', !peta);
+      document.getElementById('tabTryout').classList.toggle('hidden', peta);
+      styleTabBtn('tabBtnPeta', peta); styleTabBtn('tabBtnTryout', !peta);
+      if (peta) setTimeout(() => { focusNode(R.cur < 0 ? R.active : R.cur, false); updateRoadUI(); }, 0);
+      else { window.scrollTo({ top: 0 }); loadStudentSnbt(); }
+    }
+
+    function loadStudentSnbt(force) {
+      const box = document.getElementById('tabTryout');
+      if (ST.data && !force) { renderStudentSnbt(); return; }
+      if (ST.loading) return;
+      ST.loading = true;
+      box.innerHTML = loadingBox('Memuat hasil tryout...');
+      const c = window._cred || {};
+      google.script.run
+        .withSuccessHandler(function (res) {
+          ST.loading = false;
+          if (!res || !res.success) { box.innerHTML = errorBox(res && res.error, 'loadStudentSnbt(true)'); return; }
+          ST.data = res;
+          ST.sel = res.tryouts.length ? res.tryouts[res.tryouts.length - 1].id : null;
+          renderStudentSnbt();
+        })
+        .withFailureHandler(function (err) { ST.loading = false; box.innerHTML = errorBox('Gangguan koneksi: ' + err.message, 'loadStudentSnbt(true)'); })
+        .getStudentSnbtData(c.nis, c.pin);
+    }
+
+    function selectStudentTryout(id) { ST.sel = id; renderStudentSnbt(); }
+
+    function barRow(k, v, avgAll, pindah) {
+      const tone = toneOf(v), name = SUBTES_INFO[k] || k;
+      const pct = v == null ? 0 : Math.max(3, Math.min(100, (v - 150) / 850 * 100));
+      const mk = avgAll == null ? null : Math.max(0, Math.min(100, (avgAll - 150) / 850 * 100));
+      const diff = (v != null && avgAll != null) ? v - avgAll : null;
+      return `<div>
+        <div class="flex items-baseline justify-between gap-2"><span class="text-xs font-bold text-slate-800">${k} <span class="font-medium text-slate-400">· ${escHtml(name)}</span></span><span class="text-sm font-extrabold ${v == null ? 'text-slate-300' : 'text-slate-900'}">${v == null ? 'Belum' : fmtSkor(v)}</span></div>
+        <div class="relative h-3 rounded-full bg-slate-100 mt-1 overflow-hidden"><div class="h-full rounded-full ${tone.bar}" style="width:${pct}%"></div>${mk == null ? '' : `<span class="absolute top-0 bottom-0 w-0.5 bg-slate-700/70" style="left:${mk}%"></span>`}</div>
+        <div class="flex justify-between text-[10px] mt-0.5"><span class="${diff == null ? '' : diff >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${diff == null ? '&nbsp;' : (diff >= 0 ? '▲ ' : '▼ ') + fmtSkor(Math.abs(diff), 0) + ' dari rata-rata angkatan'}</span>${pindah > 0 ? `<span class="text-rose-500">⚠ pindah tab ${pindah}×</span>` : ''}</div>
+      </div>`;
+    }
+
+    function renderStudentSnbt() {
+      const box = document.getElementById('tabTryout'), d = ST.data;
+      if (!d.tryouts.length) { box.innerHTML = emptyBox('Belum ada hasil tryout SNBT yang tercatat. Hasil akan muncul di sini setelah tryout dikerjakan.'); return; }
+      const idx = Math.max(0, d.tryouts.findIndex(t => t.id === ST.sel));
+      const t = d.tryouts[idx], me = t.me;
+
+      const chips = `<div class="flex gap-1.5 overflow-x-auto no-sb pb-0.5">${d.tryouts.map(x => `<button type="button" onclick="selectStudentTryout('${x.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${x.id === t.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">${escHtml(x.id)}</button>`).join('')}</div>`;
+
+      let body = '';
+      if (!me || !me.done) {
+        body = emptyBox(`Kamu belum mengerjakan subtes apa pun di <b>${escHtml(t.id)}</b>.`);
+      } else {
+        const complete = me.complete, shown = complete ? me.avg : me.avgSementara;
+        let prevAvg = null;
+        for (let j = idx - 1; j >= 0; j--) { const p = d.tryouts[j].me; if (p && p.avg != null) { prevAvg = p.avg; break; } }
+        const delta = complete && prevAvg != null ? me.avg - prevAvg : null;
+        const third = d.showRank && me.rank
+          ? `<div class="text-[10px] text-indigo-100">Peringkat</div><div class="text-sm font-extrabold">#${me.rank}<span class="text-[10px] font-medium"> / ${t.lengkap}</span></div>`
+          : `<div class="text-[10px] text-indigo-100">Rata² angkatan</div><div class="text-sm font-extrabold">${fmtSkor(t.classAvg.avg, 0)}</div>`;
+
+        const list = d.subtes.filter(k => me.scores[k] != null).map(k => ({ k, v: me.scores[k] })).sort((a, b) => b.v - a.v);
+        const unggul = list.filter(x => x.v >= SKOR_UNGGUL);
+        const medium = list.filter(x => x.v >= SKOR_MEDIUM && x.v < SKOR_UNGGUL);
+        const lemah = list.filter(x => x.v < SKOR_MEDIUM);
+        const names = a => a.map(x => `<b>${x.k}</b> (${fmtSkor(x.v)})`).join(', ');
+        const insight = !list.length ? '' : `<div class="rounded-3xl bg-amber-50 border border-amber-100 p-4 text-sm text-amber-900 leading-relaxed space-y-1.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">💡 Catatan untukmu</p>
+            ${unggul.length
+              ? `<p>Paling unggul: <b>${unggul[0].k}</b> (${escHtml(SUBTES_INFO[unggul[0].k] || '')}), skor ${fmtSkor(unggul[0].v)}.</p>${unggul.length > 1 ? `<p>Juga unggul: ${names(unggul.slice(1))}.</p>` : ''}`
+              : `<p>Belum ada subtes yang mencapai target 650. Skor tertinggimu saat ini ${names(list.slice(0, 1))}.</p>`}
+            ${medium.length ? `<p>Medium, tinggal didorong ke 650: ${names(medium)}.</p>` : ''}
+            ${lemah.length ? `<p>Perlu dikuatkan lewat latihan soal dan belajar lagi: ${names(lemah)}.</p>` : ''}
+            ${unggul.length === list.length ? '<p>Semua subtes yang dikerjakan sudah unggul. Pertahankan!</p>' : ''}
+          </div>`;
+
+        const series = d.tryouts.map(x => ({ label: 'T' + tryoutNo(x.id), mine: x.me ? x.me.avg : null, ref: x.classAvg.avg }));
+        const nMine = series.filter(s => s.mine != null).length;
+        const chart = `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <h3 class="text-sm font-extrabold text-slate-900">📈 Perkembangan Skor</h3>
+          <p class="text-[11px] text-slate-500 mb-2">Rata-rata 7 subtes dari tryout ke tryout</p>
+          ${nMine >= 2 ? trendSvg(series, 'Skormu', 'Rata-rata angkatan') : '<p class="text-xs text-slate-400 bg-slate-50 rounded-2xl p-4 text-center">Grafik perkembangan akan muncul setelah kamu menyelesaikan 7 subtes pada minimal 2 tryout.</p>'}
+        </div>`;
+
+        body = `
+          <div class="rounded-3xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white p-5 shadow-lg shadow-indigo-600/20">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-100">${escHtml(t.id)} • Skor Rata-Rata</p>
+            <div class="flex items-end gap-3 mt-1 flex-wrap">
+              <span class="text-4xl font-extrabold leading-none">${fmtSkor(shown, 1)}</span>
+              ${delta == null ? '' : `<span class="mb-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${delta >= 0 ? 'bg-emerald-400/30' : 'bg-rose-400/40'}">${delta >= 0 ? '▲' : '▼'} ${fmtSkor(Math.abs(delta), 1)} dari tryout sebelumnya</span>`}
+            </div>
+            <p class="text-[11px] text-indigo-100 mt-1">${complete ? 'Skala skor 150–1000' : `Sementara • baru ${me.done} dari 7 subtes dikerjakan`}</p>
+            <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+              <div class="bg-white/15 rounded-2xl py-2"><div class="text-[10px] text-indigo-100">Total</div><div class="text-sm font-extrabold">${fmtSkor(me.total, 0)}</div></div>
+              <div class="bg-white/15 rounded-2xl py-2"><div class="text-[10px] text-indigo-100">Subtes</div><div class="text-sm font-extrabold">${me.done}/7</div></div>
+              <div class="bg-white/15 rounded-2xl py-2">${third}</div>
+            </div>
+          </div>
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div><h3 class="text-sm font-extrabold text-slate-900">Skor Tiap Subtes</h3></div>
+            </div>
+            ${d.subtes.map(k => barRow(k, me.scores[k], t.classAvg[k], me.pindah[k])).join('')}
+          </div>
+          ${insight}
+          ${chart}`;
+      }
+      box.innerHTML = chips + body;
+    }
+
+    // ---------- TAMPILAN KONSELOR ----------
+    let SC = { data: null, loading: false, sel: null, mode: 'tryout' };
+    let counselorTab = 'pos';
+
+    function switchCounselorTab(t) {
+      counselorTab = t;
+      const pos = t === 'pos';
+      document.getElementById('posMain').classList.toggle('hidden', !pos);
+      document.getElementById('snbtMain').classList.toggle('hidden', pos);
+      document.getElementById('posLegend').style.display = pos ? '' : 'none';
+      const on = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition', off = 'px-3 py-1.5 rounded-lg text-indigo-700 transition';
+      document.getElementById('cTabPos').className = pos ? on : off;
+      document.getElementById('cTabSnbt').className = pos ? off : on;
+      if (pos) requestAnimationFrame(fitTracker); else loadCounselorSnbt();
+    }
+
+    function refreshActiveCounselorTab() {
+      if (counselorTab === 'snbt') { if (SC.data) renderCounselorSnbt(); } else renderTracker();
+    }
+
+    function loadCounselorSnbt(force) {
+      const box = document.getElementById('snbtMain');
+      if (SC.data && !force) { renderCounselorSnbt(); return; }
+      if (SC.loading) return;
+      SC.loading = true;
+      box.innerHTML = loadingBox('Membaca spreadsheet hasil tryout...');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          SC.loading = false;
+          if (!res || !res.success) { box.innerHTML = errorBox(res && res.error, 'loadCounselorSnbt(true)'); return; }
+          SC.data = res;
+          renderCounselorSnbt();
+        })
+        .withFailureHandler(function (err) { SC.loading = false; box.innerHTML = errorBox('Gangguan koneksi: ' + err.message, 'loadCounselorSnbt(true)'); })
+        .getSnbtOverview(window._cpin || '');
+    }
+
+    function selectSnbt(id) { SC.sel = id; renderCounselorSnbt(); }
+    function setSnbtMode(m) { SC.mode = m; renderCounselorSnbt(); }
+
+    function snbtFiltered(list) {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      return list.filter(s => (currentFilterKelas === 'ALL' || s.kelas.toUpperCase() === currentFilterKelas) &&
+        (s.nama.toLowerCase().includes(q) || s.nis.includes(q)));
+    }
+    function snbtSorted(list) {
+      const grp = s => s.complete ? 0 : (s.done ? 1 : 2);
+      return list.slice().sort((a, b) => {
+        if (grp(a) !== grp(b)) return grp(a) - grp(b);
+        if (grp(a) === 0) return (a.rank - b.rank) || a.nama.localeCompare(b.nama, 'id');
+        if (grp(a) === 1) return (b.done - a.done) || a.nama.localeCompare(b.nama, 'id');
+        return a.kelas.localeCompare(b.kelas, 'id') || a.nama.localeCompare(b.nama, 'id');
+      });
+    }
+
+    function renderCounselorSnbt() {
+      const box = document.getElementById('snbtMain'), d = SC.data;
+      if (!d) return;
+      const tab = (m, label) => `<button type="button" onclick="setSnbtMode('${m}')" class="px-3 py-1.5 rounded-lg ${SC.mode === m ? 'bg-white shadow-sm text-slate-900' : 'text-slate-600'}">${label}</button>`;
+      const head = `<div class="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 class="text-base font-extrabold text-slate-900">Rekap Tryout SNBT</h2><p class="text-xs text-slate-500">Dibaca langsung dari spreadsheet Digers_SNBT • filter kelas &amp; kotak cari di atas ikut berlaku.</p></div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">${tab('tryout', 'Per Tryout')}${tab('trend', 'Perkembangan')}</div>
+          <button type="button" onclick="loadCounselorSnbt(true)" class="text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition">↻ Muat ulang</button>
+        </div></div>`;
+      if (!d.tryouts.length) { box.innerHTML = head + emptyBox('Belum ada data di tab RESPON_SISWA.'); return; }
+      box.innerHTML = head + (SC.mode === 'trend' ? renderSnbtTrend() : renderSnbtTryout());
+    }
+
+    function renderSnbtTryout() {
+      const d = SC.data;
+      if (!d.tryouts.find(x => x.id === SC.sel)) SC.sel = d.tryouts[d.tryouts.length - 1].id;
+      const t = d.tryouts.find(x => x.id === SC.sel);
+      const chips = `<div class="flex gap-1.5 overflow-x-auto no-sb">${d.tryouts.map(x => `<button type="button" onclick="selectSnbt('${x.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${x.id === t.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">${escHtml(x.id)}</button>`).join('')}</div>`;
+
+      const list = snbtSorted(snbtFiltered(t.students));
+      const comp = list.filter(s => s.complete), started = list.filter(s => s.done > 0);
+      const top = comp[0], low = comp[comp.length - 1];
+      const stat = (label, val, sub) => `<div class="bg-white rounded-2xl border border-slate-200/80 p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${label}</p><p class="text-xl font-extrabold text-slate-900 mt-0.5">${val}</p><p class="text-[11px] text-slate-500 truncate">${sub}</p></div>`;
+      const stats = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        ${stat('Peserta Lengkap', `${comp.length}<span class="text-sm font-semibold text-slate-400"> / ${list.length}</span>`, `${started.length} siswa sudah mulai`)}
+        ${stat('Rata-rata Skor', fmtSkor(meanOf(comp.map(s => s.avg))), 'siswa dengan 7 subtes lengkap')}
+        ${stat('Tertinggi', top ? fmtSkor(top.avg) : '–', top ? escHtml(top.nama) : 'belum ada')}
+        ${stat('Terendah', low ? fmtSkor(low.avg) : '–', low ? escHtml(low.nama) : 'belum ada')}
+      </div>`;
+
+      const subAvg = d.subtes.map(k => ({ k, v: meanOf(list.map(s => s.scores[k])) })).filter(x => x.v != null).sort((a, b) => b.v - a.v);
+      const subInfo = subAvg.length >= 2 ? `<div class="bg-indigo-50 border border-indigo-100 rounded-2xl px-4 py-3 text-xs text-indigo-900">Subtes terkuat: <b>${subAvg[0].k}</b> (${fmtSkor(subAvg[0].v, 0)}) • Subtes yang paling perlu penguatan: <b>${subAvg[subAvg.length - 1].k}</b> (${fmtSkor(subAvg[subAvg.length - 1].v, 0)})</div>` : '';
+
+      const kelasKeys = Object.keys(t.kelasAvg || {});
+      const kelasTiles = currentFilterKelas === 'ALL' && kelasKeys.length > 1
+        ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${kelasKeys.map(k => `<div class="bg-white rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between"><div><p class="text-[11px] font-bold text-slate-700">${escHtml(k)}</p><p class="text-[10px] text-slate-400">${t.kelasAvg[k].n} siswa sudah mulai</p></div><span class="text-lg font-extrabold ${toneOf(t.kelasAvg[k].avg).chip} px-2.5 py-1 rounded-xl">${fmtSkor(t.kelasAvg[k].avg, 0)}</span></div>`).join('')}</div>` : '';
+
+      const th = 'px-1.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center';
+      const rows = list.map(s => {
+        const cells = d.subtes.map(k => {
+          const v = s.scores[k], tn = toneOf(v);
+          return `<td class="px-1.5 py-2 text-center whitespace-nowrap"><span class="inline-block min-w-[50px] px-2 py-1 rounded-lg text-xs font-bold ${tn.chip}">${v == null ? '–' : fmtSkor(v, 0)}</span>${s.pindah[k] > 0 ? `<span title="Pindah tab ${s.pindah[k]}×" class="text-rose-500 text-[11px]"> ⚠</span>` : ''}</td>`;
+        }).join('');
+        const badge = s.complete ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Lengkap</span>'
+          : s.done ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">${s.done}/7</span>`
+            : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 text-[10px] font-bold">Belum</span>';
+        return `<tr onclick="openSnbtStudent('${s.nis}')" class="cursor-pointer hover:bg-slate-50 border-b border-slate-100">
+          <td class="sticky left-0 z-10 bg-white px-3 py-2 min-w-[210px]"><div class="flex items-center gap-2.5"><span class="w-7 text-center text-xs font-extrabold ${s.rank && s.rank <= 3 ? 'text-amber-500' : 'text-slate-400'}">${s.rank ? '#' + s.rank : '–'}</span><div class="min-w-0"><div class="text-[13px] font-semibold text-slate-900 truncate max-w-[170px]">${escHtml(s.nama)}</div><div class="text-[10px] text-slate-400">${escHtml(s.kelas)} · ${s.nis}</div></div></div></td>
+          ${cells}
+          <td class="px-2 py-2 text-center text-sm font-extrabold text-slate-900">${s.complete ? fmtSkor(s.avg) : (s.done ? `<span class="text-slate-400 italic font-semibold" title="Sementara">${fmtSkor(s.avgSementara)}*</span>` : '–')}</td>
+          <td class="px-2 py-2 text-center text-xs text-slate-600">${fmtSkor(s.total, 0)}</td>
+          <td class="px-2 py-2 text-center">${badge}</td></tr>`;
+      }).join('');
+      const foot = `<tr class="bg-slate-50 font-bold text-xs text-slate-700"><td class="sticky left-0 z-10 bg-slate-50 px-3 py-2.5">Rata-rata (yang tampil)</td>${d.subtes.map(k => `<td class="px-1.5 py-2.5 text-center">${fmtSkor(meanOf(list.map(s => s.scores[k])), 0)}</td>`).join('')}<td class="px-2 py-2.5 text-center">${fmtSkor(meanOf(comp.map(s => s.avg)))}</td><td class="px-2 py-2.5 text-center">${fmtSkor(meanOf(comp.map(s => s.total)), 0)}</td><td></td></tr>`;
+
+      return `${chips}${stats}${subInfo}${kelasTiles}
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+            <thead><tr class="bg-slate-50 border-b border-slate-200"><th class="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Siswa (peringkat angkatan)</th>${d.subtes.map(k => `<th class="${th}" title="${escHtml(SUBTES_INFO[k] || k)}">${k}</th>`).join('')}<th class="${th}">Rata²</th><th class="${th}">Total</th><th class="${th}">Status</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="11" class="text-center text-xs text-slate-400 py-8">Tidak ada siswa yang cocok dengan filter.</td></tr>'}${list.length ? foot : ''}</tbody>
+          </table></div>
+        </div>
+        <p class="text-[11px] text-slate-400">Peringkat dihitung se-angkatan dari siswa yang 7 subtesnya lengkap. * = rata-rata sementara. ⚠ = siswa pindah tab saat mengerjakan subtes itu. Klik baris untuk melihat perkembangan siswa.</p>`;
+    }
+
+    function renderSnbtTrend() {
+      const d = SC.data;
+      const maps = d.tryouts.map(t => { const m = {}; t.students.forEach(s => { m[s.nis] = s; }); return m; });
+      const roster = snbtFiltered(d.tryouts[d.tryouts.length - 1].students);
+      const info = roster.map(s => {
+        const per = maps.map(m => m[s.nis] || null);
+        const done = per.filter(p => p && p.avg != null);
+        const last = done.length ? done[done.length - 1].avg : null;
+        const prev = done.length > 1 ? done[done.length - 2].avg : null;
+        return { s, per, last, delta: last != null && prev != null ? last - prev : null };
+      }).sort((a, b) => (b.last == null) - (a.last == null) || (b.last || 0) - (a.last || 0) || a.s.nama.localeCompare(b.s.nama, 'id'));
+
+      const series = d.tryouts.map(t => ({ label: 'T' + tryoutNo(t.id), mine: t.classAvg.avg, ref: null }));
+      const chart = `<div class="bg-white rounded-2xl border border-slate-200/80 p-5 max-w-xl"><h3 class="text-sm font-extrabold text-slate-900">Rata-rata Angkatan per Tryout</h3><p class="text-[11px] text-slate-500 mb-2">Dihitung dari siswa dengan 7 subtes lengkap</p>${trendSvg(series, 'Rata-rata angkatan', '')}</div>`;
+
+      const rows = info.map(({ s, per, last, delta }) => `<tr onclick="openSnbtStudent('${s.nis}')" class="cursor-pointer hover:bg-slate-50 border-b border-slate-100">
+        <td class="sticky left-0 z-10 bg-white px-3 py-2 min-w-[210px]"><div class="text-[13px] font-semibold text-slate-900 truncate max-w-[200px]">${escHtml(s.nama)}</div><div class="text-[10px] text-slate-400">${escHtml(s.kelas)} · ${s.nis}</div></td>
+        ${per.map(p => p && p.avg != null ? `<td class="px-2 py-2 text-center"><span class="inline-block min-w-[56px] px-2 py-1 rounded-lg text-xs font-bold ${toneOf(p.avg).chip}">${fmtSkor(p.avg)}</span></td>`
+          : p && p.done ? `<td class="px-2 py-2 text-center text-xs italic text-slate-400" title="Sementara (${p.done}/7 subtes)">${fmtSkor(p.avgSementara)}*</td>`
+            : '<td class="px-2 py-2 text-center text-slate-300">–</td>').join('')}
+        <td class="px-2 py-2 text-center text-xs font-bold ${delta == null ? 'text-slate-300' : delta >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${delta == null ? '–' : (delta >= 0 ? '▲ ' : '▼ ') + fmtSkor(Math.abs(delta))}</td></tr>`).join('');
+
+      return `${chart}
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+          <thead><tr class="bg-slate-50 border-b border-slate-200"><th class="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Siswa (urut skor terbaru)</th>${d.tryouts.map(t => `<th class="px-2 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center">${escHtml(t.id)}</th>`).join('')}<th class="px-2 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center">Naik/Turun</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="9" class="text-center text-xs text-slate-400 py-8">Tidak ada siswa yang cocok dengan filter.</td></tr>'}</tbody></table></div></div>
+        <p class="text-[11px] text-slate-400">Angka = skor rata-rata 7 subtes. * = sementara (subtes belum lengkap). Naik/Turun membandingkan dua tryout lengkap terakhir.</p>`;
+    }
+
+    // Detail satu siswa (dipakai dari tabel rekap konselor)
+    function openSnbtStudent(nis) {
+      const d = SC.data; if (!d) return;
+      const per = d.tryouts.map(t => ({ t, s: t.students.find(x => x.nis === nis) }));
+      const base = (per[per.length - 1] || {}).s; if (!base) return;
+      const series = per.map(({ t, s }) => ({ label: 'T' + tryoutNo(t.id), mine: s ? s.avg : null, ref: t.classAvg.avg }));
+      const nMine = series.filter(x => x.mine != null).length;
+      const blocks = per.slice().reverse().map(({ t, s }) => !s || !s.done
+        ? `<div class="rounded-2xl border border-slate-200 p-3 text-xs text-slate-400"><b class="text-slate-600">${escHtml(t.id)}</b> • belum mengerjakan</div>`
+        : `<div class="rounded-2xl border border-slate-200 p-3">
+            <div class="flex items-center justify-between"><b class="text-sm text-slate-800">${escHtml(t.id)}</b><span class="text-xs text-slate-500">${s.complete ? `Rata² <b class="text-slate-900">${fmtSkor(s.avg)}</b> • Total ${fmtSkor(s.total, 0)}${s.rank ? ' • #' + s.rank : ''}` : `Sementara ${s.done}/7`}</span></div>
+            <div class="flex flex-wrap gap-1.5 mt-2">${d.subtes.map(k => `<span title="${escHtml(SUBTES_INFO[k] || k)}" class="px-2 py-1 rounded-lg text-[11px] font-bold ${toneOf(s.scores[k]).chip}">${k} ${s.scores[k] == null ? '–' : fmtSkor(s.scores[k], 0)}${s.pindah[k] > 0 ? ' ⚠' + s.pindah[k] : ''}</span>`).join('')}</div>
+          </div>`).join('');
+      openSheet(`
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div><h3 class="font-extrabold text-base leading-tight">${escHtml(base.nama)}</h3><p class="text-xs text-slate-500">${escHtml(base.kelas)} • NIS ${base.nis}</p></div>
+          <button onclick="closeSheet()" class="p-1.5 text-slate-400 hover:text-slate-700">✕</button>
+        </div>
+        ${nMine >= 2 ? `<div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3 mb-3">${trendSvg(series, base.nama.split(' ')[0], 'Rata-rata angkatan')}</div>` : ''}
+        <div class="space-y-2.5">${blocks}</div>`);
+    }
+
+  </script>
+</body>
+</html>
