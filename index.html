@@ -1524,12 +1524,12 @@ const k = siswa.kelas.toUpperCase();
 
     // ---------- PRIORITAS SUBTES & PELUANG PASSING GRADE ----------
     const PG_STYLE = {
-      aman:   { chip: 'bg-emerald-100 text-emerald-800', bar: 'bg-emerald-500', label: 'Di atas passing grade' },
-      tipis:  { chip: 'bg-teal-100 text-teal-800',       bar: 'bg-teal-500',    label: 'Pas, margin tipis' },
+      aman:   { chip: 'bg-emerald-100 text-emerald-800', bar: 'bg-emerald-500', label: 'Aman' },
+      tipis:  { chip: 'bg-teal-100 text-teal-800',       bar: 'bg-teal-500',    label: 'Pas' },
       dekat:  { chip: 'bg-amber-100 text-amber-800',     bar: 'bg-amber-500',   label: 'Hampir' },
       usaha:  { chip: 'bg-orange-100 text-orange-800',   bar: 'bg-orange-500',  label: 'Perlu usaha' },
       jauh:   { chip: 'bg-rose-100 text-rose-800',       bar: 'bg-rose-500',    label: 'Menantang' },
-      nodata: { chip: 'bg-slate-100 text-slate-500',     bar: 'bg-slate-300',   label: 'Data belum ada' }
+      nodata: { chip: 'bg-slate-100 text-slate-500',     bar: 'bg-slate-300',   label: 'Belum ada data' }
     };
     const pgPct = v => Math.max(2, Math.min(98, (v - 400) / 450 * 100));
     const sgn = v => (v >= 0 ? '+' : '−') + fmtSkor(Math.abs(v), 0);
@@ -1544,59 +1544,59 @@ const k = siswa.kelas.toUpperCase();
       if (!a || !a.ada) {
         return `<div class="rounded-3xl bg-white border border-slate-200/80 shadow-sm p-5">
           <h3 class="text-sm font-extrabold text-slate-900">🎯 Peluang Prodi Pilihan SNBT</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${escHtml((a && a.alasan) || 'Belum tersedia.')}</p></div>`;
+          <p class="text-xs text-slate-500 mt-1.5">${escHtml((a && a.alasan) || 'Belum tersedia.')}</p></div>`;
       }
+      // Skala SAMA untuk semua bar di kartu ini, jadi posisi garis passing grade mengikuti angkanya (770 lebih kanan dari 720)
+      const nums = a.pilihan.map(p => p.passingGrade).filter(v => v != null).concat(a.avg != null ? [a.avg] : []);
+      const lo = nums.length ? Math.floor((Math.min.apply(null, nums) - 40) / 50) * 50 : 400;
+      const hi = nums.length ? Math.ceil((Math.max.apply(null, nums) + 40) / 50) * 50 : 900;
+      const pos = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+
       const rows = a.pilihan.map(p => {
         const st = PG_STYLE[p.status] || PG_STYLE.nodata;
-        const meter = (p.passingGrade != null && a.avg != null)
-          ? `<div class="relative h-2.5 rounded-full bg-slate-100 mt-2 overflow-hidden"><div class="h-full rounded-full ${st.bar}" style="width:${pgPct(a.avg)}%"></div><span class="absolute top-0 bottom-0 w-0.5 bg-slate-800" style="left:${pgPct(p.passingGrade)}%"></span></div>
-             <div class="flex justify-between text-[10px] text-slate-400 mt-0.5"><span>Skor ${fmtSkor(a.avg, 0)}${a.sementara ? '*' : ''}</span><span>▎Passing grade ${fmtSkor(p.passingGrade, 0)}</span></div>` : '';
-        return `<div class="rounded-2xl border border-slate-200 p-3.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pilihan ${p.no}</p><p class="text-sm font-extrabold text-slate-900 leading-snug">${escHtml(p.label)}</p></div>
-            <span class="shrink-0 px-2 py-1 rounded-full text-[10px] font-bold ${st.chip}">${st.label}${p.gap != null ? ' • ' + sgn(p.gap) : ''}</span>
-          </div>${meter}
-          <p class="text-xs text-slate-600 leading-relaxed mt-2">${escHtml(p.komentar)}</p>
-        </div>`;
-      }).join('');
-      return `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3">
-        <div><h3 class="text-sm font-extrabold text-slate-900">🎯 Peluang Prodi Pilihan SNBT</h3>
-        <p class="text-[11px] text-slate-500">Rata-rata tryout terbaru (${escHtml(a.sumber || '-')})${a.sementara ? ' <i>sementara</i>' : ''} dibandingkan passing grade data SNBT 2026</p></div>
-        ${a.ringkasan ? `<div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-3 text-xs text-indigo-900 leading-relaxed">${escHtml(a.ringkasan)}</div>` : ''}
-        ${rows}
-        <p class="text-[10px] text-slate-400 leading-relaxed">Bersifat gambaran awal: tryout sekolah bukan UTBK sebenarnya dan passing grade berubah setiap tahun. Gunakan sebagai arah belajar, bukan kepastian.</p>
-      </div>`;
-    }
-
-    function fokusCardHtml(a, scores) {
-      if (!a || !a.ada || !a.fokus.length) return '';
-      const target = a.targetSubtes != null ? a.targetSubtes : 650;
-      const p1 = a.pilihan.filter(p => p.bobot)[0];
-      const rows = a.fokus.map(f => {
-        const v = scores ? scores[f.k] : f.skor, ok = v != null && v >= target;
-        return `<div class="flex items-center justify-between gap-2 rounded-2xl border ${ok ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200'} px-3 py-2.5">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="shrink-0 w-7 h-7 rounded-xl bg-indigo-600 text-white text-[11px] font-extrabold flex items-center justify-center">P${f.urutan}</span>
-            <div class="min-w-0"><p class="text-xs font-extrabold text-slate-900">${f.k} <span class="font-medium text-slate-400">· ${escHtml(SUBTES_INFO[f.k] || '')}</span></p>
-            <p class="text-[10px] ${ok ? 'text-emerald-600' : 'text-slate-500'}">${v == null ? 'Belum ada skor' : ok ? 'Sudah mencapai target' : 'Kurang ' + fmtSkor(target - v, 0) + ' poin dari target'}</p></div>
+        let bar = '';
+        if (p.passingGrade != null && a.avg != null) {
+          const xa = pos(a.avg), xp = pos(p.passingGrade), dekat = Math.abs(xa - xp) < 14;
+          const tf = (x, lower) => dekat ? (lower ? 'translateX(-100%)' : 'translateX(0)') : (x < 6 ? 'translateX(0)' : x > 94 ? 'translateX(-100%)' : 'translateX(-50%)');
+          const aLower = xa <= xp;
+          bar = `<div class="relative h-3 rounded-full bg-slate-100 mt-2"><div class="h-full rounded-full bg-blue-600" style="width:${xa}%"></div><span class="absolute -top-1 -bottom-1 w-[3px] rounded bg-slate-900" style="left:calc(${xp}% - 1.5px)"></span></div>
+            <div class="relative h-4 mt-1 text-[10px]">
+              <span class="absolute font-bold text-blue-700" style="left:${xa}%;transform:${tf(xa, aLower)}">${fmtSkor(a.avg, 0)}${a.sementara ? '*' : ''}</span>
+              <span class="absolute text-slate-500" style="left:${xp}%;transform:${tf(xp, !aLower)}">${fmtSkor(p.passingGrade, 0)}</span>
+            </div>`;
+        }
+        const info = p.passingGrade != null
+          ? `Skor <b class="text-slate-900">${a.avg != null ? fmtSkor(a.avg, 0) : '–'}</b> / Target ${fmtSkor(p.passingGrade, 0)}`
+          : `<span class="text-slate-400">Passing grade belum ada di database</span>`;
+        return `<div>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-sm font-extrabold text-slate-900 min-w-0 truncate">${p.no}. ${escHtml(p.label)}</p>
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.chip}">${st.label}</span>
           </div>
-          <span class="text-sm font-extrabold ${v == null ? 'text-slate-300' : 'text-slate-900'}">${v == null ? '–' : fmtSkor(v, 0)}</span>
+          <div class="flex items-center justify-between gap-2 mt-1 text-xs text-slate-500">
+            <span>${info}</span>
+            ${p.gap != null ? `<span class="shrink-0 px-2 py-0.5 rounded-lg text-[11px] font-bold ${st.chip}">${sgn(p.gap)} pt</span>` : ''}
+          </div>${bar}
         </div>`;
       }).join('');
-      const berikut = a.fokusBerikut && a.fokusBerikut.length
-        ? `<p class="text-xs text-slate-700 leading-relaxed"><b>Fokus tryout berikutnya:</b> ${a.fokusBerikut.map(k => `<b>${k}</b>`).join(', ')}. Naikkan subtes ini lebih dulu karena paling berpengaruh pada prodi pilihanmu.</p>`
-        : `<p class="text-xs text-emerald-700 leading-relaxed"><b>Semua subtes prioritas sudah mencapai target.</b> Pertahankan dan jaga konsistensi.</p>`;
-      const sup = p1 && p1.bobot.pendukung.length
-        ? `<p class="text-[11px] text-slate-500">Subtes pendukung: ${p1.bobot.pendukung.map(k => `<span class="font-semibold">${k}</span>`).join(', ')}</p>` : '';
-      return `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3">
-        <div><h3 class="text-sm font-extrabold text-slate-900">🧩 Subtes Prioritas</h3>
-        <p class="text-[11px] text-slate-500">Dari prodi pilihan SNBT${p1 ? ' (' + escHtml(p1.bobot.nama) + ')' : ''} • target tiap subtes ≥ ${fmtSkor(target, 0)}</p></div>
-        ${rows}${berikut}${sup}
-        ${p1 && p1.bobot.alasan && p1.bobot.alasan !== '-' ? `<p class="text-[11px] text-slate-400 leading-relaxed">${escHtml(p1.bobot.alasan)}</p>` : ''}
+
+      // Penjelasan lengkap disembunyikan, tampil saat diketuk
+      const detail = a.pilihan.map(p => `<p class="text-xs text-slate-600 leading-relaxed"><b class="text-slate-800">${p.no}. ${escHtml(p.label)}</b> — ${escHtml(p.komentar)}</p>`).join('');
+      return `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+        <h3 class="text-sm font-extrabold text-slate-900">🎯 Peluang Prodi Pilihan SNBT</h3>
+        <div class="space-y-4 mt-3">${rows}</div>
+        <details class="mt-4 group">
+          <summary class="cursor-pointer list-none flex items-center gap-1.5 text-[11px] text-slate-500 select-none"><span class="inline-flex items-center justify-center w-4 h-4 rounded-full border border-slate-300 text-[9px] font-bold">i</span><span class="group-open:hidden">Ketuk untuk saran detail</span><span class="hidden group-open:inline">Tutup saran detail</span></summary>
+          <div class="mt-3 space-y-2.5">
+            ${a.ringkasan ? `<div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-3 text-xs text-indigo-900 leading-relaxed">${escHtml(a.ringkasan)}</div>` : ''}
+            ${detail}
+            <p class="text-[10px] text-slate-400 leading-relaxed">Berdasarkan rata-rata tryout terbaru (${escHtml(a.sumber || '-')}${a.sementara ? ', sementara' : ''}) dan passing grade data SNBT 2026. Gambaran awal, bukan kepastian.</p>
+          </div>
+        </details>
       </div>`;
     }
 
-    function badgeP(n) { return n ? `<span class="ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-indigo-100 text-indigo-700 align-middle">P${n}</span>` : ''; }
+    function badgeP(n) { return n ? `<span class="inline-flex items-center justify-center shrink-0 h-[18px] min-w-[26px] px-1.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-extrabold" style="line-height:1">P${n}</span>` : ''; }
 
     function barRow(k, v, avgAll, pindah, prio) {
       const tone = toneOf(v), name = SUBTES_INFO[k] || k;
@@ -1604,7 +1604,7 @@ const k = siswa.kelas.toUpperCase();
       const mk = avgAll == null ? null : Math.max(0, Math.min(100, (avgAll - 150) / 850 * 100));
       const diff = (v != null && avgAll != null) ? v - avgAll : null;
       return `<div>
-        <div class="flex items-baseline justify-between gap-2"><span class="text-xs font-bold text-slate-800">${k}${badgeP(prio)} <span class="font-medium text-slate-400">· ${escHtml(name)}</span></span><span class="text-sm font-extrabold ${v == null ? 'text-slate-300' : 'text-slate-900'}">${v == null ? 'Belum' : fmtSkor(v)}</span></div>
+        <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 min-w-0 text-xs font-bold text-slate-800"><span>${k}</span>${badgeP(prio)}<span class="font-medium text-slate-400 truncate">· ${escHtml(name)}</span></span><span class="text-sm font-extrabold ${v == null ? 'text-slate-300' : 'text-slate-900'}">${v == null ? 'Belum' : fmtSkor(v)}</span></div>
         <div class="relative h-3 rounded-full bg-slate-100 mt-1 overflow-hidden"><div class="h-full rounded-full ${tone.bar}" style="width:${pct}%"></div>${mk == null ? '' : `<span class="absolute top-0 bottom-0 w-0.5 bg-slate-700/70" style="left:${mk}%"></span>`}</div>
         <div class="flex justify-between text-[10px] mt-0.5"><span class="${diff == null ? '' : diff >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${diff == null ? '&nbsp;' : (diff >= 0 ? '▲ ' : '▼ ') + fmtSkor(Math.abs(diff), 0) + ' dari rata-rata angkatan'}</span>${pindah > 0 ? `<span class="text-rose-500">⚠ pindah tab ${pindah}×</span>` : ''}</div>
       </div>`;
@@ -1668,7 +1668,6 @@ const k = siswa.kelas.toUpperCase();
             </div>
           </div>
           ${peluangCardHtml(d.analisis)}
-          ${fokusCardHtml(d.analisis, me.scores)}
           <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3.5">
             <div class="flex items-start justify-between gap-2">
               <div><h3 class="text-sm font-extrabold text-slate-900">Skor Tiap Subtes</h3></div>
@@ -1892,7 +1891,7 @@ const k = siswa.kelas.toUpperCase();
           <button onclick="closeSheet()" class="p-1.5 text-slate-400 hover:text-slate-700">✕</button>
         </div>
         ${nMine >= 2 ? `<div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3 mb-3">${trendSvg(series, base.nama.split(' ')[0], 'Rata-rata angkatan')}</div>` : ''}
-        <div class="space-y-3 mb-3">${peluangCardHtml((d.analisis || {})[nis])}${fokusCardHtml((d.analisis || {})[nis], base.scores)}</div>
+        <div class="space-y-3 mb-3">${peluangCardHtml((d.analisis || {})[nis])}</div>
         <div class="space-y-2.5">${blocks}</div>`);
     }
 
