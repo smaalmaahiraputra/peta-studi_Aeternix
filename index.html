@@ -504,6 +504,7 @@
           }
 
           window._cred = { nis: nis, pin: pin };
+          LOGO_MAP = res.logoKampus || {};
           switchView('studentTrackingView');
           resetStudentTabs();
           renderStudentPersonalMap(res);
@@ -540,6 +541,7 @@
           }
 
           appData = res;
+          LOGO_MAP = res.logoKampus || {};
           window._cpin = pin;
           SC = { data: null, loading: false, sel: null, mode: 'tryout' };
           switchCounselorTab('pos');
@@ -610,7 +612,7 @@
       document.getElementById('stHeaderAvatar').innerHTML = buildAvatarHTML(siswa, 'w-16 h-16 sm:w-20 sm:h-20 text-lg', true);
       document.getElementById('stHeaderName').textContent = siswa.nama;
       document.getElementById('stHeaderMeta').textContent = `${siswa.kelas} • NIS ${siswa.nis}`;
-      document.getElementById('stTargetUtama').innerHTML = renderPilihan(siswa.targetUtama, true);
+      document.getElementById('stTargetUtama').innerHTML = renderPilihan(siswa.targetUtama, true, true);
 
       const statusOf = pos => { const p = progress.find(x => x.idPos === pos.idPos); return p ? p.status.toLowerCase() : 'belum'; };
       let doneCount = 0, frontier = -1;
@@ -982,7 +984,33 @@
     }
 
     // Ubah "SNBP: 1. A; 2. B" atau "1. A; 2. B" menjadi daftar bernomor yang rapi
-    function renderPilihan(text, onDark = false) {
+    // ---------- LOGO KAMPUS ----------
+    let LOGO_MAP = {}; // singkatan/nama kampus (huruf kecil) -> alamat logo, dari tab logo_kampus
+    const logoKey = s => String(s || '').toLowerCase().replace(/["'\u201C\u201D\u2018\u2019]/g, '').replace(/\s+/g, ' ').trim();
+    const abbrOfKey = k => /^[a-z0-9]{2,8}$/.test(k) ? k.toUpperCase() : k.split(' ').filter(w => /^[a-z]/.test(w)).slice(0, 3).map(w => w[0]).join('').toUpperCase();
+    function campusOf(item) {
+      const raw = String(item || '');
+      const flat = logoKey(raw.replace(/\(.*?\)/g, ' '));
+      const keys = Object.keys(LOGO_MAP).sort((a, b) => b.length - a.length);
+      for (const k of keys) if (flat === k || flat.endsWith(' ' + k)) return { url: LOGO_MAP[k], abbr: abbrOfKey(k) };
+      const acr = /\(([A-Z]{2,}[A-Z0-9]*)\)\s*$/.exec(raw);
+      if (acr) return { url: LOGO_MAP[logoKey(acr[1])] || '', abbr: acr[1] };
+      const t = /(?:^|\s)([A-Z]{2,}[A-Z0-9]*)\s*$/.exec(raw.replace(/\(.*?\)/g, ' ').trim());
+      if (t) return { url: LOGO_MAP[logoKey(t[1])] || '', abbr: t[1] };
+      if (/upn\s*["\u201C]?veteran["\u201D]?\s*yogyakarta\s*$/i.test(raw)) return { url: '', abbr: 'UPN' };
+      return null;
+    }
+    // Lingkaran putih berisi logo (atau singkatan bila logo belum ada) + lencana urutan pilihan
+    function campusMark(c, n, onDark, size) {
+      size = size || 'w-8 h-8';
+      const ab = escHtml(String(c.abbr || '').slice(0, 5));
+      const initial = `<span class="js-ini ${size} rounded-full bg-white items-center justify-center text-[8px] font-extrabold text-indigo-700 leading-none" style="display:${c.url ? 'none' : 'flex'}">${ab}</span>`;
+      const img = c.url ? `<img src="${escHtml(c.url)}" alt="${ab}" loading="lazy" referrerpolicy="no-referrer" class="${size} rounded-full bg-white object-contain p-1" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : '';
+      const badge = n ? `<span class="absolute -top-1 -left-1 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center leading-none ${onDark ? 'bg-amber-400 text-indigo-950' : 'bg-indigo-600 text-white'}">${n}</span>` : '';
+      return `<span class="relative shrink-0 inline-flex rounded-full shadow-sm ${onDark ? '' : 'ring-1 ring-slate-200'}">${img}${initial}${badge}</span>`;
+    }
+
+    function renderPilihan(text, onDark = false, withLogo = false) {
       const raw = String(text || '').trim();
       if (!raw || raw === '-' || raw === 'Belum ditentukan') return `<p class="text-sm ${onDark ? 'text-white/60' : 'text-slate-400'}">Belum ditentukan</p>`;
       const groups = []; let cur = { label: '', items: [] };
@@ -996,8 +1024,9 @@
       return groups.map(g => `
         ${g.label ? `<p class="text-[11px] font-semibold ${onDark ? 'text-indigo-200' : 'text-indigo-700'} mt-2 mb-1">${escHtml(g.label)}</p>` : ''}
         <ol class="space-y-1">${g.items.map((it, i) => `
-          <li class="flex items-start gap-2 text-sm ${onDark ? 'text-white' : 'text-slate-800'}">
-            <span class="mt-0.5 w-4.5 h-4.5 min-w-[18px] h-[18px] rounded-full ${onDark ? 'bg-white/20 border-white/30 text-white' : 'bg-white border border-slate-200 text-slate-500'} border text-[10px] font-semibold flex items-center justify-center">${i + 1}</span>
+          <li class="flex ${withLogo ? 'items-center gap-3 py-1' : 'items-start gap-2'} text-sm ${onDark ? 'text-white' : 'text-slate-800'}">
+            ${(() => { const c = withLogo ? campusOf(it) : null; return c ? campusMark(c, i + 1, onDark)
+              : `<span class="mt-0.5 w-4.5 h-4.5 min-w-[18px] h-[18px] rounded-full ${onDark ? 'bg-white/20 border-white/30 text-white' : 'bg-white border border-slate-200 text-slate-500'} border text-[10px] font-semibold flex items-center justify-center">${i + 1}</span>`; })()}
             <span>${escHtml(it)}</span>
           </li>`).join('')}</ol>`).join('');
     }
@@ -1199,7 +1228,7 @@ const k = siswa.kelas.toUpperCase();
       document.getElementById('drawerName').textContent = siswa.nama;
       document.getElementById('drawerMeta').textContent = `${siswa.kelas} • NIS: ${siswa.nis} • PIN Ortu: ${siswa.pin || '-'}`;
       document.getElementById('drawerStatusTag').textContent = `SNBP: ${siswa.statusSnbp} | SNBT: ${siswa.statusSnbt}`;
-      document.getElementById('drawerTarget').innerHTML = renderPilihan(siswa.targetUtama);
+      document.getElementById('drawerTarget').innerHTML = renderPilihan(siswa.targetUtama, false, true);
       document.getElementById('drawerPlanBc').innerHTML = renderPilihan(siswa.planBc);
 
       // Isi dropdown Pos Timeline
@@ -1540,6 +1569,19 @@ const k = siswa.kelas.toUpperCase();
       return m;
     }
 
+
+    const fmtNum = (v, d) => v == null ? '–' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    function kapasitasHtml(info) {
+      if (!info || (info.daya == null && info.kk == null)) return '';
+      const kk = info.kk;
+      const tone = kk == null ? 'text-slate-800' : kk < 3 ? 'text-rose-600' : kk < 8 ? 'text-orange-600' : kk < 20 ? 'text-amber-600' : 'text-emerald-600';
+      const hint = kk == null ? '' : kk >= 100 ? 'peminat ≤ daya tampung' : info.rasio && info.rasio >= 2 ? `1 dari ±${fmtNum(info.rasio)} pendaftar` : 'peluang relatif longgar';
+      return `<div class="grid grid-cols-2 gap-2 mt-2.5">
+        <div class="rounded-xl bg-slate-50 px-3 py-2"><p class="text-[10px] text-slate-400">Daya tampung</p><p class="text-sm font-extrabold text-slate-800">${info.daya == null ? '–' : fmtNum(info.daya) + ' <span class="text-[10px] font-medium text-slate-400">kursi</span>'}</p></div>
+        <div class="rounded-xl bg-slate-50 px-3 py-2"><p class="text-[10px] text-slate-400">Keketatan</p><p class="text-sm font-extrabold ${tone}">${kk == null ? '–' : fmtNum(kk, 2) + '%'}</p>${hint ? `<p class="text-[10px] text-slate-400 leading-tight">${hint}</p>` : ''}</div>
+      </div>`;
+    }
+
     function peluangCardHtml(a) {
       if (!a || !a.ada) {
         return `<div class="rounded-3xl bg-white border border-slate-200/80 shadow-sm p-5">
@@ -1570,18 +1612,21 @@ const k = siswa.kelas.toUpperCase();
           : `<span class="text-slate-400">Passing grade belum ada di database</span>`;
         return `<div>
           <div class="flex items-center justify-between gap-2">
-            <p class="text-sm font-extrabold text-slate-900 min-w-0 truncate">${p.no}. ${escHtml(p.label)}</p>
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${campusMark({ url: p.logo, abbr: p.kampus }, p.no, false, 'w-8 h-8')}
+              <p class="text-sm font-extrabold text-slate-900 min-w-0 truncate">${escHtml(p.label)}</p>
+            </div>
             <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.chip}">${st.label}</span>
           </div>
           <div class="flex items-center justify-between gap-2 mt-1 text-xs text-slate-500">
             <span>${info}</span>
             ${p.gap != null ? `<span class="shrink-0 px-2 py-0.5 rounded-lg text-[11px] font-bold ${st.chip}">${sgn(p.gap)} pt</span>` : ''}
-          </div>${bar}
+          </div>${bar}${kapasitasHtml(p.info)}
         </div>`;
       }).join('');
 
       // Penjelasan lengkap disembunyikan, tampil saat diketuk
-      const detail = a.pilihan.map(p => `<p class="text-xs text-slate-600 leading-relaxed"><b class="text-slate-800">${p.no}. ${escHtml(p.label)}</b> — ${escHtml(p.komentar)}</p>`).join('');
+      const detail = a.pilihan.map(p => `<p class="text-xs text-slate-600 leading-relaxed"><b class="text-slate-800">${p.no}. ${escHtml(p.label)}</b> — ${escHtml(p.komentar)}${p.info && p.info.snbp ? ` Jalur SNBP prodi ini: ${p.info.snbp.daya != null ? fmtNum(p.info.snbp.daya) + ' kursi' : '-'}${p.info.snbp.kk != null ? ', keketatan ' + fmtNum(p.info.snbp.kk, 2) + '%' : ''}.` : ''}</p>`).join('');
       return `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
         <h3 class="text-sm font-extrabold text-slate-900">🎯 Peluang Prodi Pilihan SNBT</h3>
         <div class="space-y-4 mt-3">${rows}</div>
@@ -1590,7 +1635,7 @@ const k = siswa.kelas.toUpperCase();
           <div class="mt-3 space-y-2.5">
             ${a.ringkasan ? `<div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-3 text-xs text-indigo-900 leading-relaxed">${escHtml(a.ringkasan)}</div>` : ''}
             ${detail}
-            <p class="text-[10px] text-slate-400 leading-relaxed">Berdasarkan rata-rata tryout terbaru (${escHtml(a.sumber || '-')}${a.sementara ? ', sementara' : ''}) dan passing grade data SNBT 2026. Gambaran awal, bukan kepastian.</p>
+            <p class="text-[10px] text-slate-400 leading-relaxed">Berdasarkan rata-rata tryout terbaru (${escHtml(a.sumber || '-')}${a.sementara ? ', sementara' : ''}), passing grade, serta daya tampung dan keketatan SNBT 2026. Keketatan = persentase pendaftar yang diterima, makin kecil makin ketat. Gambaran awal, bukan kepastian.</p>
           </div>
         </details>
       </div>`;
@@ -1825,7 +1870,7 @@ const k = siswa.kelas.toUpperCase();
         const fok = a.fokus.map(f => `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${toneOf(f.skor).chip}" title="${escHtml(SUBTES_INFO[f.k] || f.k)}">P${f.urutan} ${f.k}${f.skor == null ? '' : ' ' + fmtSkor(f.skor, 0)}</span>`).join(' ');
         return `<tr onclick="openSnbtStudent('${s.nis}')" class="cursor-pointer hover:bg-slate-50 border-b border-slate-100">
           <td class="px-3 py-2.5"><div class="text-xs font-bold text-slate-800">${escHtml(s.nama)}</div><div class="text-[10px] text-slate-400">${escHtml(s.kelas)}</div></td>
-          <td class="px-3 py-2.5 text-xs text-slate-700">${escHtml(p.label)}${a.pilihan.length > 1 ? `<span class="text-[10px] text-slate-400"> +${a.pilihan.length - 1}</span>` : ''}</td>
+          <td class="px-3 py-2.5 text-xs text-slate-700"><div class="flex items-center gap-2">${campusMark({ url: p.logo, abbr: p.kampus }, null, false, 'w-6 h-6')}<div class="min-w-0"><div>${escHtml(p.label)}${a.pilihan.length > 1 ? `<span class="text-[10px] text-slate-400"> +${a.pilihan.length - 1}</span>` : ''}</div>${p.info ? `<div class="text-[10px] text-slate-400">${p.info.daya != null ? fmtNum(p.info.daya) + ' kursi' : ''}${p.info.daya != null && p.info.kk != null ? ' • ' : ''}${p.info.kk != null ? fmtNum(p.info.kk, 2) + '%' : ''}</div>` : ''}</div></div></td>
           <td class="px-3 py-2.5 text-center text-xs font-bold text-slate-700">${p.passingGrade != null ? fmtSkor(p.passingGrade, 0) : '–'}</td>
           <td class="px-3 py-2.5 text-center text-xs font-bold text-slate-900">${a.avg != null ? fmtSkor(a.avg, 0) + (a.sementara ? '*' : '') : '–'}</td>
           <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.chip}">${p.gap != null ? sgn(p.gap) : st.label}</span></td>
