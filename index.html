@@ -1002,12 +1002,12 @@
     }
     // Lingkaran putih berisi logo (atau singkatan bila logo belum ada) + lencana urutan pilihan
     function campusMark(c, n, onDark, size) {
-      size = size || 'w-8 h-8';
+      // Logo polos: tanpa latar, tanpa bingkai, tanpa lencana nomor (urutan sudah ditunjukkan posisi vertikal)
+      size = size || 'w-9 h-9';
       const ab = escHtml(String(c.abbr || '').slice(0, 5));
-      const initial = `<span class="js-ini ${size} rounded-full bg-white items-center justify-center text-[8px] font-extrabold text-indigo-700 leading-none" style="display:${c.url ? 'none' : 'flex'}">${ab}</span>`;
-      const img = c.url ? `<img src="${escHtml(c.url)}" alt="${ab}" loading="lazy" referrerpolicy="no-referrer" class="${size} rounded-full bg-white object-contain p-1" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : '';
-      const badge = n ? `<span class="absolute -top-1 -left-1 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center leading-none ${onDark ? 'bg-amber-400 text-indigo-950' : 'bg-indigo-600 text-white'}">${n}</span>` : '';
-      return `<span class="relative shrink-0 inline-flex rounded-full shadow-sm ${onDark ? '' : 'ring-1 ring-slate-200'}">${img}${initial}${badge}</span>`;
+      const initial = `<span class="js-ini ${size} rounded-full ${onDark ? 'bg-white/90 text-indigo-700' : 'bg-slate-100 text-indigo-700'} items-center justify-center text-[8px] font-extrabold leading-none" style="display:${c.url ? 'none' : 'flex'}">${ab}</span>`;
+      const img = c.url ? `<img src="${escHtml(c.url)}" alt="${ab}" loading="lazy" referrerpolicy="no-referrer" class="${size} object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : '';
+      return `<span class="shrink-0 inline-flex">${img}${initial}</span>`;
     }
 
     function renderPilihan(text, onDark = false, withLogo = false) {
@@ -1025,8 +1025,8 @@
         ${g.label ? `<p class="text-[11px] font-semibold ${onDark ? 'text-indigo-200' : 'text-indigo-700'} mt-2 mb-1">${escHtml(g.label)}</p>` : ''}
         <ol class="space-y-1">${g.items.map((it, i) => `
           <li class="flex ${withLogo ? 'items-center gap-3 py-1' : 'items-start gap-2'} text-sm ${onDark ? 'text-white' : 'text-slate-800'}">
-            ${(() => { const c = withLogo ? campusOf(it) : null; return c ? campusMark(c, i + 1, onDark)
-              : `<span class="mt-0.5 w-4.5 h-4.5 min-w-[18px] h-[18px] rounded-full ${onDark ? 'bg-white/20 border-white/30 text-white' : 'bg-white border border-slate-200 text-slate-500'} border text-[10px] font-semibold flex items-center justify-center">${i + 1}</span>`; })()}
+            ${(() => { const c = withLogo ? campusOf(it) : null; return c ? campusMark(c, null, onDark)
+              : `<span class="w-9 h-9 shrink-0 flex items-center justify-center"><span class="w-1.5 h-1.5 rounded-full ${onDark ? 'bg-white/60' : 'bg-slate-300'}"></span></span>`; })()}
             <span>${escHtml(it)}</span>
           </li>`).join('')}</ol>`).join('');
     }
@@ -1613,8 +1613,8 @@ const k = siswa.kelas.toUpperCase();
         return `<div>
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              ${campusMark({ url: p.logo, abbr: p.kampus }, p.no, false, 'w-8 h-8')}
-              <p class="text-sm font-extrabold text-slate-900 min-w-0 truncate">${escHtml(p.label)}</p>
+              ${campusMark({ url: p.logo, abbr: p.kampus }, null, false, 'w-10 h-10')}
+              <p class="text-sm font-extrabold text-slate-900 min-w-0 leading-snug break-words">${escHtml(p.label)}</p>
             </div>
             <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.chip}">${st.label}</span>
           </div>
