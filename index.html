@@ -464,7 +464,7 @@
       document.getElementById('inputCounselorPin').value = '';
       window._cred = null; window._cpin = '';
       SC = { data: null, loading: false, sel: null, mode: 'tryout' };
-      ST = { data: null, loading: false, sel: null };
+      ST = { data: null, loading: false, sel: null, src: 'Sekolah' };
       switchCounselorTab('pos');
       switchView('loginView');
     }
@@ -1507,7 +1507,7 @@ const k = siswa.kelas.toUpperCase();
     }
 
     // ---------- TAMPILAN SISWA ----------
-    let ST = { data: null, loading: false, sel: null };
+    let ST = { data: null, loading: false, sel: null, src: 'Sekolah' };
 
     function styleTabBtn(id, on) {
       const b = document.getElementById(id); if (!b) return;
@@ -1516,7 +1516,7 @@ const k = siswa.kelas.toUpperCase();
     }
 
     function resetStudentTabs() {
-      ST = { data: null, loading: false, sel: null };
+      ST = { data: null, loading: false, sel: null, src: 'Sekolah' };
       document.getElementById('tabTryout').innerHTML = '';
       switchStudentTab('peta');
     }
@@ -1542,7 +1542,8 @@ const k = siswa.kelas.toUpperCase();
           ST.loading = false;
           if (!res || !res.success) { box.innerHTML = errorBox(res && res.error, 'loadStudentSnbt(true)'); return; }
           ST.data = res;
-          ST.sel = res.tryouts.length ? res.tryouts[res.tryouts.length - 1].id : null;
+          const _sk = res.tryouts.filter(x => !x.mandiri); ST.src = _sk.length ? 'Sekolah' : (res.tryouts.length ? res.tryouts[res.tryouts.length - 1].sumber : 'Sekolah');
+          const _grp = res.tryouts.filter(x => x.sumber === ST.src); ST.sel = _grp.length ? _grp[_grp.length - 1].id : null;
           renderStudentSnbt();
         })
         .withFailureHandler(function (err) { ST.loading = false; box.innerHTML = errorBox('Gangguan koneksi: ' + err.message, 'loadStudentSnbt(true)'); })
@@ -1550,6 +1551,12 @@ const k = siswa.kelas.toUpperCase();
     }
 
     function selectStudentTryout(id) { ST.sel = id; renderStudentSnbt(); }
+    function selectStudentSource(src) {
+      ST.src = src;
+      const g = ST.data.tryouts.filter(x => x.sumber === src);
+      ST.sel = g.length ? g[g.length - 1].id : null;
+      renderStudentSnbt();
+    }
 
     // ---------- PRIORITAS SUBTES & PELUANG PASSING GRADE ----------
     const PG_STYLE = {
@@ -1571,15 +1578,38 @@ const k = siswa.kelas.toUpperCase();
 
 
     const fmtNum = (v, d) => v == null ? '–' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    // Daya tampung = ukuran (biru, netral). Keketatan = tingkat persaingan (merah -> hijau).
+    const KK_TONE = [
+      { max: 3,        box: 'bg-rose-50 border-rose-200',       ico: 'bg-rose-500',    num: 'text-rose-600',    bar: 'bg-rose-500',    chip: 'bg-rose-100 text-rose-700',       label: 'Sangat ketat' },
+      { max: 8,        box: 'bg-orange-50 border-orange-200',   ico: 'bg-orange-500',  num: 'text-orange-600',  bar: 'bg-orange-500',  chip: 'bg-orange-100 text-orange-700',   label: 'Ketat' },
+      { max: 20,       box: 'bg-amber-50 border-amber-200',     ico: 'bg-amber-500',   num: 'text-amber-600',   bar: 'bg-amber-500',   chip: 'bg-amber-100 text-amber-700',     label: 'Sedang' },
+      { max: Infinity, box: 'bg-emerald-50 border-emerald-200', ico: 'bg-emerald-500', num: 'text-emerald-600', bar: 'bg-emerald-500', chip: 'bg-emerald-100 text-emerald-700', label: 'Longgar' }
+    ];
+    const ICO_KURSI = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 010 5.5M18 14.5c1.8.8 3 2.6 3 5.5"/></svg>';
+    const ICO_TARGET = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>';
     function kapasitasHtml(info) {
       if (!info || (info.daya == null && info.kk == null)) return '';
-      const kk = info.kk;
-      const tone = kk == null ? 'text-slate-800' : kk < 3 ? 'text-rose-600' : kk < 8 ? 'text-orange-600' : kk < 20 ? 'text-amber-600' : 'text-emerald-600';
+      const kk = info.kk, daya = info.daya;
+      const kt = kk == null ? null : KK_TONE.find(t => kk < t.max);
+      const dLabel = daya == null ? '' : daya < 25 ? 'Kursi terbatas' : daya < 60 ? 'Kursi sedang' : 'Kursi banyak';
+      const dBar = daya == null ? 0 : Math.max(6, Math.min(100, daya / 120 * 100));
+      const kBar = kk == null ? 0 : Math.max(6, Math.min(100, kk / 30 * 100));
       const hint = kk == null ? '' : kk >= 100 ? 'peminat ≤ daya tampung' : info.rasio && info.rasio >= 2 ? `1 dari ±${fmtNum(info.rasio)} pendaftar` : 'peluang relatif longgar';
-      return `<div class="grid grid-cols-2 gap-2 mt-2.5">
-        <div class="rounded-xl bg-slate-50 px-3 py-2"><p class="text-[10px] text-slate-400">Daya tampung</p><p class="text-sm font-extrabold text-slate-800">${info.daya == null ? '–' : fmtNum(info.daya) + ' <span class="text-[10px] font-medium text-slate-400">kursi</span>'}</p></div>
-        <div class="rounded-xl bg-slate-50 px-3 py-2"><p class="text-[10px] text-slate-400">Keketatan</p><p class="text-sm font-extrabold ${tone}">${kk == null ? '–' : fmtNum(kk, 2) + '%'}</p>${hint ? `<p class="text-[10px] text-slate-400 leading-tight">${hint}</p>` : ''}</div>
-      </div>`;
+      const cardDaya = `<div class="rounded-2xl border border-sky-200 bg-sky-50 p-3">
+          <div class="flex items-center gap-1.5"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sky-500 text-white">${ICO_KURSI}</span><p class="text-[11px] font-bold text-sky-800">Daya tampung</p></div>
+          <p class="mt-2 leading-none"><span class="text-2xl font-extrabold text-sky-700">${daya == null ? '–' : fmtNum(daya)}</span>${daya == null ? '' : ' <span class="text-[11px] font-semibold text-sky-600">kursi</span>'}</p>
+          <div class="h-1.5 rounded-full bg-sky-100 mt-2.5 overflow-hidden"><div class="h-full rounded-full bg-sky-500" style="width:${dBar}%"></div></div>
+          ${dLabel ? `<p class="text-[10px] font-medium text-sky-700/80 mt-1.5">${dLabel}</p>` : ''}
+        </div>`;
+      const cardKk = kt ? `<div class="rounded-2xl border ${kt.box} p-3">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1.5 min-w-0"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full ${kt.ico} text-white shrink-0">${ICO_TARGET}</span><p class="text-[11px] font-bold ${kt.num}">Keketatan</p></div>
+          </div>
+          <p class="mt-2 leading-none"><span class="text-2xl font-extrabold ${kt.num}">${fmtNum(kk, 2)}</span><span class="text-sm font-extrabold ${kt.num}">%</span></p>
+          <div class="h-1.5 rounded-full bg-white/80 mt-2.5 overflow-hidden"><div class="h-full rounded-full ${kt.bar}" style="width:${kBar}%"></div></div>
+          <div class="flex items-center justify-between gap-1 mt-1.5"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${kt.chip}">${kt.label}</span><span class="text-[10px] text-slate-500 text-right leading-tight">${hint}</span></div>
+        </div>` : `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3"><p class="text-[11px] font-bold text-slate-500">Keketatan</p><p class="text-2xl font-extrabold text-slate-300 mt-2 leading-none">–</p></div>`;
+      return `<div class="grid grid-cols-2 gap-2.5 mt-3">${cardDaya}${cardKk}</div>`;
     }
 
     function peluangCardHtml(a) {
@@ -1658,10 +1688,19 @@ const k = siswa.kelas.toUpperCase();
     function renderStudentSnbt() {
       const box = document.getElementById('tabTryout'), d = ST.data;
       if (!d.tryouts.length) { box.innerHTML = emptyBox('Belum ada hasil tryout SNBT yang tercatat. Hasil akan muncul di sini setelah tryout dikerjakan.'); return; }
-      const idx = Math.max(0, d.tryouts.findIndex(t => t.id === ST.sel));
-      const t = d.tryouts[idx], me = t.me;
+      const sources = d.tryouts.map(x => x.sumber).filter((v, i, a) => a.indexOf(v) === i)
+        .sort((a, b) => (a === 'Sekolah' ? -1 : b === 'Sekolah' ? 1 : a.localeCompare(b)));
+      if (sources.indexOf(ST.src) < 0) ST.src = sources[0];
+      const grp = d.tryouts.filter(x => x.sumber === ST.src);
+      if (!grp.some(x => x.id === ST.sel)) ST.sel = grp[grp.length - 1].id;
+      const t = grp.find(x => x.id === ST.sel), me = t.me, idx = grp.indexOf(t), isMandiri = !!t.mandiri;
+      const cl = isMandiri
+        ? { pillOn: 'bg-teal-600 text-white border-teal-600', hero: 'from-teal-600 to-emerald-600', shadow: 'shadow-teal-600/20', sub: 'text-teal-50' }
+        : { pillOn: 'bg-indigo-600 text-white border-indigo-600', hero: 'from-indigo-600 to-fuchsia-600', shadow: 'shadow-indigo-600/20', sub: 'text-indigo-100' };
 
-      const chips = `<div class="flex gap-1.5 overflow-x-auto no-sb pb-0.5">${d.tryouts.map(x => `<button type="button" onclick="selectStudentTryout('${x.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${x.id === t.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}">${escHtml(x.id)}</button>`).join('')}</div>`;
+      const q = v => JSON.stringify(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '\\u003c');
+      const srcRow = sources.length > 1 ? `<div class="flex gap-1.5 overflow-x-auto no-sb pb-0.5">${sources.map(sr => `<button type="button" onclick="selectStudentSource(${q(sr)})" class="shrink-0 px-3 py-1 rounded-lg text-[11px] font-bold transition ${sr === ST.src ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-500'}">${sr === 'Sekolah' ? '🏫 Sekolah' : '📚 ' + escHtml(sr)}</button>`).join('')}</div>` : '';
+      const chips = `${srcRow}<div class="flex gap-1.5 overflow-x-auto no-sb pb-0.5">${grp.map(x => `<button type="button" onclick="selectStudentTryout(${q(x.id)})" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${x.id === t.id ? cl.pillOn : 'bg-white text-slate-600 border-slate-200'}">${escHtml(x.id)}</button>`).join('')}</div>`;
 
       let body = '';
       if (!me || !me.done) {
@@ -1669,9 +1708,11 @@ const k = siswa.kelas.toUpperCase();
       } else {
         const complete = me.complete, shown = complete ? me.avg : me.avgSementara;
         let prevAvg = null;
-        for (let j = idx - 1; j >= 0; j--) { const p = d.tryouts[j].me; if (p && p.avg != null) { prevAvg = p.avg; break; } }
+        for (let j = idx - 1; j >= 0; j--) { const p = grp[j].me; if (p && p.avg != null) { prevAvg = p.avg; break; } }
         const delta = complete && prevAvg != null ? me.avg - prevAvg : null;
-        const third = d.showRank && me.rank
+        const third = isMandiri
+          ? `<div class="text-[10px] ${cl.sub}">Tanggal</div><div class="text-sm font-extrabold">${escHtml(t.tanggal || '–')}</div>`
+          : d.showRank && me.rank
           ? `<div class="text-[10px] text-indigo-100">Peringkat</div><div class="text-sm font-extrabold">#${me.rank}<span class="text-[10px] font-medium"> / ${t.lengkap}</span></div>`
           : `<div class="text-[10px] text-indigo-100">Rata² angkatan</div><div class="text-sm font-extrabold">${fmtSkor(t.classAvg.avg, 0)}</div>`;
 
@@ -1690,7 +1731,7 @@ const k = siswa.kelas.toUpperCase();
             ${unggul.length === list.length ? '<p>Semua subtes yang dikerjakan sudah unggul. Pertahankan!</p>' : ''}
           </div>`;
 
-        const series = d.tryouts.map(x => ({ label: 'T' + tryoutNo(x.id), mine: x.me ? x.me.avg : null, ref: x.classAvg.avg }));
+        const series = grp.map((x, i) => ({ label: isMandiri ? 'T' + (i + 1) : 'T' + tryoutNo(x.id), mine: x.me ? x.me.avg : null, ref: isMandiri ? null : x.classAvg.avg }));
         const nMine = series.filter(s => s.mine != null).length;
         const chart = `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
           <h3 class="text-sm font-extrabold text-slate-900">📈 Perkembangan Skor</h3>
@@ -1699,8 +1740,8 @@ const k = siswa.kelas.toUpperCase();
         </div>`;
 
         body = `
-          <div class="rounded-3xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white p-5 shadow-lg shadow-indigo-600/20">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-100">${escHtml(t.id)} • Skor Rata-Rata</p>
+          <div class="rounded-3xl bg-gradient-to-br ${cl.hero} text-white p-5 shadow-lg ${cl.shadow}">
+            <p class="text-[10px] font-bold uppercase tracking-wider ${cl.sub}">${escHtml(t.id)}${isMandiri ? ' • ' + escHtml(t.sumber) : ''} • Skor Rata-Rata</p>
             <div class="flex items-end gap-3 mt-1 flex-wrap">
               <span class="text-4xl font-extrabold leading-none">${fmtSkor(shown, 1)}</span>
               ${delta == null ? '' : `<span class="mb-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${delta >= 0 ? 'bg-emerald-400/30' : 'bg-rose-400/40'}">${delta >= 0 ? '▲' : '▼'} ${fmtSkor(Math.abs(delta), 1)} dari tryout sebelumnya</span>`}
@@ -1715,9 +1756,9 @@ const k = siswa.kelas.toUpperCase();
           ${peluangCardHtml(d.analisis)}
           <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3.5">
             <div class="flex items-start justify-between gap-2">
-              <div><h3 class="text-sm font-extrabold text-slate-900">Skor Tiap Subtes</h3></div>
+              <div><h3 class="text-sm font-extrabold text-slate-900">Skor Tiap Subtes</h3>${isMandiri ? `<p class="text-[11px] text-slate-400 mt-0.5">Hasil tryout ${escHtml(t.sumber)}. Skala nilai bisa berbeda dengan tryout sekolah.${t.catatan ? ' Catatan: ' + escHtml(t.catatan) : ''}</p>` : ''}</div>
             </div>
-            ${d.subtes.map(k => barRow(k, me.scores[k], t.classAvg[k], me.pindah[k], prioMapOf(d.analisis)[k])).join('')}
+            ${d.subtes.map(k => barRow(k, me.scores[k], isMandiri ? null : t.classAvg[k], me.pindah[k], prioMapOf(d.analisis)[k])).join('')}
           </div>
           ${insight}
           ${chart}`;
